@@ -308,6 +308,10 @@ pub struct Settings {
     pub onboarding_complete: bool,
     pub modes: ModesSettings,
     pub widgets: WidgetsSettings,
+    /// Interface language as a code such as "en" or "uk", or "system" to
+    /// follow Windows. A language without a translation falls back to
+    /// English string by string, so a partial translation still works.
+    pub language: String,
 }
 
 impl Default for Settings {
@@ -322,14 +326,24 @@ impl Default for Settings {
             onboarding_complete: false,
             modes: ModesSettings::default(),
             widgets: WidgetsSettings::default(),
+            language: "system".into(),
         }
     }
+}
+
+/// A language code the interface could plausibly have: letters and hyphens,
+/// short. Anything else is a hand-edit gone wrong and becomes "system".
+fn is_language_code(code: &str) -> bool {
+    !code.is_empty() && code.len() <= 16 && code.chars().all(|c| c.is_ascii_alphabetic() || c == '-')
 }
 
 impl Settings {
     /// Clamp every numeric field into its documented range so a hand-edited
     /// or imported file can never push the renderer into a broken state.
     fn sanitize(&mut self) {
+        if !is_language_code(&self.language) {
+            self.language = "system".into();
+        }
         let a = &mut self.appearance;
         a.transparency = a.transparency.clamp(0.3, 1.0);
         a.glass_intensity = a.glass_intensity.clamp(0.0, 1.0);
@@ -595,6 +609,21 @@ mod tests {
         assert_eq!(s.dock.icon_size, 48);
         assert!(s.dock.magnification);
         assert_eq!(s.appearance.theme, "aero");
+    }
+
+    #[test]
+    fn a_language_code_survives_and_junk_falls_back_to_system() {
+        let mut s = Settings { language: "uk".into(), ..Settings::default() };
+        s.sanitize();
+        assert_eq!(s.language, "uk");
+        for junk in ["", "<script>", "en_US.UTF-8", "abcdefghijklmnopq"] {
+            let mut s = Settings { language: junk.into(), ..Settings::default() };
+            s.sanitize();
+            assert_eq!(s.language, "system", "{junk:?}");
+        }
+        // an older file without the field loads with the default
+        let s: Settings = serde_json::from_str(r#"{ "schemaVersion": 2 }"#).unwrap();
+        assert_eq!(s.language, "system");
     }
 
     #[test]

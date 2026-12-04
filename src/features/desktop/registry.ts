@@ -7,6 +7,7 @@
  */
 
 import type { ComponentType } from "react";
+import type { MessageKey } from "../../i18n";
 import type { WidgetInstance, WidgetKind } from "../../ipc/types";
 import { CalendarWidget } from "./widgets/CalendarWidget";
 import { ClockWidget } from "./widgets/ClockWidget";
@@ -25,9 +26,10 @@ export interface WidgetProps {
 
 export interface WidgetDefinition {
   kind: WidgetKind;
-  label: string;
-  /** One line for the settings list. */
-  description: string;
+  /** Catalog key for the widget's name; show it with t(). */
+  label: MessageKey;
+  /** Catalog key for one line in the settings list. */
+  description: MessageKey;
   component: ComponentType<WidgetProps>;
   /** Smallest size that still reads, in CSS pixels. */
   minWidth: number;
@@ -39,24 +41,24 @@ export interface WidgetDefinition {
 export const WIDGETS: WidgetDefinition[] = [
   {
     kind: "clock",
-    label: "Clock",
-    description: "Analogue or digital, with a sweeping second hand",
+    label: "widget.clock.name",
+    description: "widget.clock.description",
     component: ClockWidget,
     minWidth: 140,
     minHeight: 140,
   },
   {
     kind: "calendar",
-    label: "Calendar",
-    description: "The month, with today marked",
+    label: "widget.calendar.name",
+    description: "widget.calendar.description",
     component: CalendarWidget,
     minWidth: 210,
     minHeight: 210,
   },
   {
     kind: "weather",
-    label: "Weather",
-    description: "Current conditions for a place you choose",
+    label: "widget.weather.name",
+    description: "widget.weather.description",
     component: WeatherWidget,
     minWidth: 200,
     minHeight: 150,
@@ -64,16 +66,16 @@ export const WIDGETS: WidgetDefinition[] = [
   },
   {
     kind: "systemStats",
-    label: "System stats",
-    description: "Processor, memory and uptime",
+    label: "widget.systemStats.name",
+    description: "widget.systemStats.description",
     component: StatsWidget,
     minWidth: 190,
     minHeight: 160,
   },
   {
     kind: "music",
-    label: "Music",
-    description: "Whatever Windows is playing, with transport controls",
+    label: "widget.music.name",
+    description: "widget.music.description",
     component: MusicWidget,
     minWidth: 240,
     minHeight: 120,

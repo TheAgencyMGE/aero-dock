@@ -5,6 +5,19 @@ All notable changes to Aero Dock are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.4.1] - 2026-12-04
+
+### Added
+
+- **Language support**, which did not make it into 1.4.0. Every piece of
+  text in the dock, the settings window, the widgets and the tray menu now
+  comes from one catalog, and Settings, then Behavior, has a Language
+  choice that follows Windows by default. English is the only language so
+  far; CONTRIBUTING.md explains how to add one, and a partial translation
+  works, with anything missing shown in English.
+- Dates, times and relative times ("5 minutes ago") follow the chosen
+  language, and so does the first day of the week in the calendar widget.
+
 ## [1.4.0] - 2026-11-27
 
 ### Added
@@ -334,6 +347,7 @@ First public release.
 - Packaged (UWP) apps are grouped by AppUserModelID. This covers the common
   cases and misses a few. See the README.
 
+[1.4.1]: https://github.com/TheAgencyMGE/aero-dock/releases/tag/v1.4.1
 [1.4.0]: https://github.com/TheAgencyMGE/aero-dock/releases/tag/v1.4.0
 [1.3.2]: https://github.com/TheAgencyMGE/aero-dock/releases/tag/v1.3.2
 [1.3.1]: https://github.com/TheAgencyMGE/aero-dock/releases/tag/v1.3.1

@@ -8,6 +8,7 @@ import { springs } from "../../engine/animation/springs";
 import type { DockEdge } from "../../ipc/types";
 import { bloomOffset, edgePanelStyle } from "../dock/menuStore";
 import { useToasts } from "./toastStore";
+import { t } from "../../i18n";
 import "./toasts.css";
 
 export function Toasts({ edge }: { edge: DockEdge }) {
@@ -35,7 +36,7 @@ export function Toasts({ edge }: { edge: DockEdge }) {
             exit={{ opacity: 0, scale: 0.94, filter: "blur(5px)", transition: { duration: 0.2 } }}
             transition={springs.bloom}
             onClick={() => dismiss(toast.id)}
-            title="Dismiss"
+            title={t("common.dismiss")}
           >
             {toast.message}
           </motion.button>

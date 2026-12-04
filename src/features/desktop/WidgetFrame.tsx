@@ -19,6 +19,7 @@ import { useCallback, useMemo, useRef } from "react";
 import { glassBackdrop } from "../../engine/glass/displacement";
 import { useScreenAnchor } from "../../engine/glass/useScreenAnchor";
 import { ipc } from "../../ipc/commands";
+import { t } from "../../i18n";
 import type { WidgetInstance } from "../../ipc/types";
 import { definitionFor } from "./registry";
 
@@ -188,7 +189,7 @@ export function WidgetFrame({ widget, allowNetwork, onGeometry, onDragState, edi
       {editing && !widget.locked && (
         <span
           className="aero-widget-resize"
-          title="Drag to resize"
+          title={t("widgets.resize")}
           onPointerDown={(e) => begin(e, "resize")}
           onPointerMove={move}
           onPointerUp={end}

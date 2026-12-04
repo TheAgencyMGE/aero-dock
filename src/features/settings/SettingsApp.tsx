@@ -18,6 +18,7 @@ import type {
   SurfaceStyle,
 } from "../../ipc/types";
 import { useSettings } from "../../state/settingsStore";
+import { LANGUAGES, useT, type MessageKey } from "../../i18n";
 import { KOFI_URL, REPO_URL } from "../../links";
 import { AudioCard } from "./AudioCard";
 import { ModesCard } from "./ModesCard";
@@ -36,6 +37,7 @@ interface Status {
 }
 
 export function SettingsApp() {
+  const t = useT();
   const { settings, hydrate, apply } = useSettings();
   const [status, setStatus] = useState<Status | null>(null);
   const [monitors, setMonitors] = useState<MonitorInfoEx[]>([]);
@@ -74,15 +76,13 @@ export function SettingsApp() {
         {hydrateFailed ? (
           <div className="settings-splash">
             <span className="settings-orb" aria-hidden />
-            <p>Aero Dock could not read its settings.</p>
-            <p className="settings-splash-hint">
-              Close this window and restart Aero Dock from the tray icon.
-            </p>
+            <p>{t("settings.splash.failed")}</p>
+            <p className="settings-splash-hint">{t("settings.splash.failedHint")}</p>
           </div>
         ) : (
           <div className="settings-splash">
             <span className="settings-orb settings-orb-pulse" aria-hidden />
-            <p>Loading your dock…</p>
+            <p>{t("settings.splash.loading")}</p>
           </div>
         )}
       </div>
@@ -93,7 +93,7 @@ export function SettingsApp() {
   const set = (fn: (draft: Settings) => void) => {
     apply(fn).catch((e) => {
       console.error("settings update failed", e);
-      setStatus({ tone: "error", text: `Could not save that change: ${e}` });
+      setStatus({ tone: "error", text: t("settings.status.saveFailed", { error: String(e) }) });
     });
   };
 
@@ -107,7 +107,7 @@ export function SettingsApp() {
       });
     } catch (e) {
       console.error("autostart toggle failed", e);
-      setStatus({ tone: "error", text: `Could not change the startup setting: ${e}` });
+      setStatus({ tone: "error", text: t("settings.status.startupFailed", { error: String(e) }) });
     }
   };
 
@@ -115,17 +115,17 @@ export function SettingsApp() {
     try {
       const json = await file.text();
       await ipc.importSettings(json);
-      setStatus({ tone: "ok", text: `Imported settings from ${file.name}.` });
+      setStatus({ tone: "ok", text: t("settings.status.imported", { file: file.name }) });
     } catch (e) {
       console.error("import failed", e);
-      setStatus({ tone: "error", text: `Could not import that file: ${e}` });
+      setStatus({ tone: "error", text: t("settings.status.importFailed", { error: String(e) }) });
     }
   };
 
   const openLink = (url: string) =>
     ipc
       .launch(url)
-      .catch((e) => setStatus({ tone: "error", text: `Could not open the browser: ${e}` }));
+      .catch((e) => setStatus({ tone: "error", text: t("settings.status.browserFailed", { error: String(e) }) }));
 
   return (
     <div className="settings-root">
@@ -139,92 +139,88 @@ export function SettingsApp() {
         <span className="settings-orb" aria-hidden />
         <div>
           <h1>Aero Dock</h1>
-          <p>Bring beauty back to the desktop.</p>
+          <p>{t("settings.tagline")}</p>
         </div>
         <button
           className="settings-support-chip"
-          title="Support Aero Dock on Ko-fi"
+          title={t("support.chipTitle")}
           onClick={() => void openLink(KOFI_URL)}
         >
           <span aria-hidden>☕</span>
-          Support
+          {t("support.chip")}
         </button>
       </header>
 
       <main className="settings-scroll">
         {/* ---- themes ---- */}
         <section className="settings-card glass">
-          <h2>Theme</h2>
+          <h2>{t("settings.theme.title")}</h2>
           <div className="theme-grid">
-            {THEMES.map((t) => (
+            {THEMES.map((theme) => (
               <button
-                key={t.id}
+                key={theme.id}
                 className="theme-swatch"
-                data-active={appearance.theme === t.id}
-                onClick={() => set((d) => void (d.appearance.theme = t.id))}
+                data-active={appearance.theme === theme.id}
+                onClick={() => set((d) => void (d.appearance.theme = theme.id))}
               >
                 <span
                   className="theme-swatch-preview"
-                  style={{ background: `linear-gradient(150deg, ${t.preview[0]}, ${t.preview[1]})` }}
+                  style={{ background: `linear-gradient(150deg, ${theme.preview[0]}, ${theme.preview[1]})` }}
                 />
-                <span className="theme-swatch-name">{t.name}</span>
+                <span className="theme-swatch-name">{t(`theme.${theme.id}` as MessageKey)}</span>
               </button>
             ))}
           </div>
 
           <AeroSegmented<SurfaceStyle>
-            label="Dock material"
+            label={t("settings.theme.dockMaterial")}
             value={appearance.dockSurface}
             options={[
-              { value: "aero", label: "Classic" },
-              { value: "liquid", label: "Liquid" },
+              { value: "aero", label: t("material.classic") },
+              { value: "liquid", label: t("material.liquid") },
             ]}
             onChange={(v) => set((d) => void (d.appearance.dockSurface = v))}
           />
           <AeroSegmented<SurfaceStyle>
-            label="Settings material"
+            label={t("settings.theme.settingsMaterial")}
             value={appearance.settingsSurface}
             options={[
-              { value: "aero", label: "Classic" },
-              { value: "liquid", label: "Liquid" },
+              { value: "aero", label: t("material.classic") },
+              { value: "liquid", label: t("material.liquid") },
             ]}
             onChange={(v) => set((d) => void (d.appearance.settingsSurface = v))}
           />
-          <p className="settings-note">
-            Classic is the glossy Aero panel. Liquid keeps the same colours but
-            renders as thin glass: less tint in the body, the light moved to the
-            rim. The two windows are set separately, so you can mix them.
-          </p>
+          <p className="settings-note">{t("settings.theme.materialNote")}</p>
 
         </section>
 
         {/* ---- dock ---- */}
         <section className="settings-card glass">
-          <h2>Dock</h2>
+          <h2>{t("settings.dock.title")}</h2>
           <AeroSegmented<DockEdge>
-            label="Position"
+            label={t("settings.dock.position")}
             value={dock.edge}
             options={[
-              { value: "bottom", label: "Bottom" },
-              { value: "top", label: "Top" },
-              { value: "left", label: "Left" },
-              { value: "right", label: "Right" },
+              { value: "bottom", label: t("edge.bottom") },
+              { value: "top", label: t("edge.top") },
+              { value: "left", label: t("edge.left") },
+              { value: "right", label: t("edge.right") },
             ]}
             onChange={(edge) => set((d) => void (d.dock.edge = edge))}
           />
           {monitors.length > 1 && (
             <AeroSegmented<string>
-              label="Monitor"
+              label={t("settings.dock.monitor")}
               value={dock.monitor ?? ""}
               options={monitors.map((m) => ({
                 value: m.isPrimary ? "" : m.name,
-                label: `${m.name.replace(/^\\\\\.\\/, "")}${m.isPrimary ? " (primary)" : ""}`,
+                label: `${m.name.replace(/^\\\\\.\\/, "")}${m.isPrimary ? ` ${t("settings.dock.primary")}` : ""}`,
               }))}
               onChange={(name) => set((d) => void (d.dock.monitor = name || null))}
             />
           )}
           <AeroSlider
-            label="Icon size"
+            label={t("settings.dock.iconSize")}
             value={dock.iconSize}
             min={32}
             max={80}
@@ -233,13 +229,13 @@ export function SettingsApp() {
             onChange={(v) => set((d) => void (d.dock.iconSize = v))}
           />
           <AeroToggle
-            label="Magnification"
+            label={t("settings.dock.magnification")}
             checked={dock.magnification}
             onChange={(v) => set((d) => void (d.dock.magnification = v))}
           />
           {dock.magnification && (
             <AeroSlider
-              label="Magnification amount"
+              label={t("settings.dock.magnificationAmount")}
               value={dock.magnificationScale}
               min={1.1}
               max={1.9}
@@ -249,24 +245,24 @@ export function SettingsApp() {
             />
           )}
           <AeroToggle
-            label="Floating (detached from edge)"
+            label={t("settings.dock.floating")}
             checked={dock.floating}
             onChange={(v) => set((d) => void (d.dock.floating = v))}
           />
           <AeroToggle
-            label="Show running applications"
+            label={t("settings.dock.runningApps")}
             checked={dock.showRunningApps}
             onChange={(v) => set((d) => void (d.dock.showRunningApps = v))}
           />
           <AeroToggle
-            label="Automatically hide the dock"
+            label={t("settings.dock.autoHide")}
             checked={dock.autoHide}
-            hint="The dock slides away and returns when you move the mouse to the screen edge"
+            hint={t("settings.dock.autoHideHint")}
             onChange={(v) => set((d) => void (d.dock.autoHide = v))}
           />
           {dock.autoHide && (
             <AeroSlider
-              label="Hide after"
+              label={t("settings.dock.hideAfter")}
               value={dock.autoHideDelayMs}
               min={200}
               max={5000}
@@ -277,52 +273,52 @@ export function SettingsApp() {
           )}
           {!dock.autoHide && (
             <AeroToggle
-              label="Reserve the dock's space"
+              label={t("settings.dock.reserveSpace")}
               checked={dock.reserveSpace}
-              hint="Maximized windows stop at the dock instead of going underneath it"
+              hint={t("settings.dock.reserveSpaceHint")}
               onChange={(v) => set((d) => void (d.dock.reserveSpace = v))}
             />
           )}
           <AeroToggle
-            label="Hide over fullscreen apps and games"
+            label={t("settings.dock.hideForFullscreen")}
             checked={dock.hideForFullscreen}
-            hint="The dock steps aside for games, fullscreen video and F11, and comes back when they close"
+            hint={t("settings.dock.hideForFullscreenHint")}
             onChange={(v) => set((d) => void (d.dock.hideForFullscreen = v))}
           />
           <AeroToggle
-            label="Window previews on hover"
+            label={t("settings.dock.previews")}
             checked={dock.showWindowPreviews}
-            hint="Live thumbnails when you rest on an app with open windows"
+            hint={t("settings.dock.previewsHint")}
             onChange={(v) => set((d) => void (d.dock.showWindowPreviews = v))}
           />
           <AeroToggle
-            label="Bounce apps that need attention"
+            label={t("settings.dock.attention")}
             checked={dock.attentionBounce}
-            hint="When an app flashes its taskbar button, its icon bounces and its light turns amber until you look"
+            hint={t("settings.dock.attentionHint")}
             onChange={(v) => set((d) => void (d.dock.attentionBounce = v))}
           />
         </section>
 
         {/* ---- what the dock shows ---- */}
         <section className="settings-card glass">
-          <h2>Dock items</h2>
+          <h2>{t("settings.items.title")}</h2>
           <AeroToggle
-            label="Search button"
+            label={t("settings.items.search")}
             checked={dock.showSearchButton}
             onChange={(v) => set((d) => void (d.dock.showSearchButton = v))}
           />
           <AeroToggle
-            label="Settings button"
+            label={t("settings.items.settings")}
             checked={dock.showSettingsButton}
             onChange={(v) => set((d) => void (d.dock.showSettingsButton = v))}
           />
           <AeroToggle
-            label="Clock and date"
+            label={t("settings.items.clock")}
             checked={dock.showClock}
             onChange={(v) => set((d) => void (d.dock.showClock = v))}
           />
           <AeroToggle
-            label="Battery, network, volume, Recycle Bin"
+            label={t("settings.items.status")}
             checked={dock.showSystemStatus}
             onChange={(v) => set((d) => void (d.dock.showSystemStatus = v))}
           />
@@ -330,9 +326,9 @@ export function SettingsApp() {
 
         {/* ---- appearance ---- */}
         <section className="settings-card glass">
-          <h2>Glass &amp; Light</h2>
+          <h2>{t("settings.glass.title")}</h2>
           <AeroSlider
-            label="Opacity"
+            label={t("settings.glass.opacity")}
             value={appearance.transparency}
             min={0.3}
             max={1}
@@ -340,7 +336,7 @@ export function SettingsApp() {
             onChange={(v) => set((d) => void (d.appearance.transparency = v))}
           />
           <AeroSlider
-            label="Glass intensity"
+            label={t("settings.glass.intensity")}
             value={appearance.glassIntensity}
             min={0}
             max={1}
@@ -348,7 +344,7 @@ export function SettingsApp() {
             onChange={(v) => set((d) => void (d.appearance.glassIntensity = v))}
           />
           <AeroSlider
-            label="Bloom"
+            label={t("settings.glass.bloom")}
             value={appearance.bloomAmount}
             min={0}
             max={1}
@@ -356,7 +352,7 @@ export function SettingsApp() {
             onChange={(v) => set((d) => void (d.appearance.bloomAmount = v))}
           />
           <AeroSlider
-            label="Reflections"
+            label={t("settings.glass.reflections")}
             value={appearance.reflectionStrength}
             min={0}
             max={1}
@@ -364,7 +360,7 @@ export function SettingsApp() {
             onChange={(v) => set((d) => void (d.appearance.reflectionStrength = v))}
           />
           <AeroSlider
-            label="Light streaks"
+            label={t("settings.glass.streaks")}
             value={appearance.glassStreaks}
             min={0}
             max={1}
@@ -372,7 +368,7 @@ export function SettingsApp() {
             onChange={(v) => set((d) => void (d.appearance.glassStreaks = v))}
           />
           <AeroSlider
-            label="Afterglow"
+            label={t("settings.glass.afterglow")}
             value={appearance.afterglow}
             min={0}
             max={1}
@@ -380,20 +376,20 @@ export function SettingsApp() {
             onChange={(v) => set((d) => void (d.appearance.afterglow = v))}
           />
           <AeroSegmented<string>
-            label="Ambient scene"
+            label={t("settings.glass.scene")}
             value={appearance.scene}
             options={[
-              { value: "none", label: "None" },
-              { value: "dust", label: "Dust" },
-              { value: "rain", label: "Rain" },
-              { value: "snow", label: "Snow" },
-              { value: "bubbles", label: "Ocean" },
-              { value: "aurora", label: "Aurora" },
+              { value: "none", label: t("scene.none") },
+              { value: "dust", label: t("scene.dust") },
+              { value: "rain", label: t("scene.rain") },
+              { value: "snow", label: t("scene.snow") },
+              { value: "bubbles", label: t("scene.ocean") },
+              { value: "aurora", label: t("scene.aurora") },
             ]}
             onChange={(v) => set((d) => void (d.appearance.scene = v))}
           />
           <AeroSlider
-            label="Particles"
+            label={t("settings.glass.particles")}
             value={appearance.particleDensity}
             min={0}
             max={1}
@@ -401,13 +397,13 @@ export function SettingsApp() {
             onChange={(v) => set((d) => void (d.appearance.particleDensity = v))}
           />
           <AeroToggle
-            label="Tint from wallpaper"
+            label={t("settings.glass.wallpaperTint")}
             checked={appearance.wallpaperSync}
-            hint="Derives the accent color from your current wallpaper"
+            hint={t("settings.glass.wallpaperTintHint")}
             onChange={(v) => set((d) => void (d.appearance.wallpaperSync = v))}
           />
           <AeroSlider
-            label="Animation speed"
+            label={t("settings.glass.speed")}
             value={appearance.animationSpeed}
             min={0.5}
             max={2}
@@ -418,43 +414,52 @@ export function SettingsApp() {
 
         {/* ---- behavior ---- */}
         <section className="settings-card glass">
-          <h2>Behavior</h2>
+          <h2>{t("settings.behavior.title")}</h2>
+          <AeroSegmented<string>
+            label={t("settings.behavior.language")}
+            value={LANGUAGES.some((l) => l.code === settings.language) ? settings.language : "system"}
+            options={[
+              { value: "system", label: t("settings.behavior.languageSystem") },
+              ...LANGUAGES.map((l) => ({ value: l.code, label: l.name })),
+            ]}
+            onChange={(v) => set((d) => void (d.language = v))}
+          />
           <AeroToggle
-            label="Start Aero Dock when I sign in"
+            label={t("settings.behavior.startup")}
             checked={settings.launchAtStartup}
             onChange={toggleStartup}
           />
           <AeroToggle
-            label="Hide the Windows taskbar"
+            label={t("settings.behavior.hideTaskbar")}
             checked={settings.hideTaskbar}
-            hint="Puts the Windows taskbar into auto-hide so Aero Dock is your bar; restored when you quit"
+            hint={t("settings.behavior.hideTaskbarHint")}
             onChange={(v) => {
               ipc.setTaskbarHidden(v).catch((e) => {
                 console.error("taskbar toggle failed", e);
-                setStatus({ tone: "error", text: `Could not change the taskbar: ${e}` });
+                setStatus({ tone: "error", text: t("settings.status.taskbarFailed", { error: String(e) }) });
               });
               set((d) => void (d.hideTaskbar = v));
             }}
           />
           <div className="ctl-row">
-            <span className="ctl-label">Settings file</span>
+            <span className="ctl-label">{t("settings.behavior.file")}</span>
             <div className="ctl-actions">
               <button
                 className="aero-button"
                 onClick={() =>
                   ipc
                     .exportSettingsFile()
-                    .then((path) => setStatus({ tone: "ok", text: `Saved to ${path}` }))
+                    .then((path) => setStatus({ tone: "ok", text: t("settings.status.exported", { path }) }))
                     .catch((e) => {
                       console.error("export failed", e);
-                      setStatus({ tone: "error", text: `Could not export settings: ${e}` });
+                      setStatus({ tone: "error", text: t("settings.status.exportFailed", { error: String(e) }) });
                     })
                 }
               >
-                Export…
+                {t("settings.behavior.export")}
               </button>
               <button className="aero-button" onClick={() => importRef.current?.click()}>
-                Import…
+                {t("settings.behavior.import")}
               </button>
               <input
                 ref={importRef}
@@ -470,7 +475,7 @@ export function SettingsApp() {
             </div>
           </div>
           <div className="ctl-row">
-            <span className="ctl-label">Quit Aero Dock</span>
+            <span className="ctl-label">{t("settings.behavior.quitLabel")}</span>
             <div className="ctl-actions">
               <button
                 className="aero-button aero-button-danger"
@@ -478,17 +483,15 @@ export function SettingsApp() {
                   ipc
                     .quitApp()
                     .catch((e) =>
-                      setStatus({ tone: "error", text: `Could not quit: ${e}` }),
+                      setStatus({ tone: "error", text: t("settings.status.quitFailed", { error: String(e) }) }),
                     )
                 }
               >
-                Quit
+                {t("settings.behavior.quit")}
               </button>
             </div>
           </div>
-          <p className="settings-note">
-            Also available by right-clicking the Aero Dock tray icon.
-          </p>
+          <p className="settings-note">{t("settings.behavior.quitNote")}</p>
           {status && (
             <p className="settings-note" data-tone={status.tone} role="status">
               {status.text}
@@ -514,52 +517,49 @@ export function SettingsApp() {
         {/* ---- support ---- */}
         <section className="settings-card glass settings-support">
           <h2>
-            Support Aero Dock <span aria-hidden>☕</span>
+            {t("support.title")} <span aria-hidden>☕</span>
           </h2>
-          <p className="settings-note settings-support-copy">
-            Aero Dock is free and independently developed. If you enjoy using
-            it, you can support continued development.
-          </p>
+          <p className="settings-note settings-support-copy">{t("support.copy")}</p>
           <div className="settings-support-actions">
             <button className="settings-support-cta" onClick={() => void openLink(KOFI_URL)}>
-              Support on Ko-fi <span aria-hidden>&rarr;</span>
+              {t("support.cta")} <span aria-hidden>&rarr;</span>
             </button>
           </div>
         </section>
 
         {/* ---- about ---- */}
         <section className="settings-card glass">
-          <h2>About</h2>
+          <h2>{t("settings.about.title")}</h2>
           <div className="ctl-row">
-            <span className="ctl-label">Version</span>
+            <span className="ctl-label">{t("settings.about.version")}</span>
             <span className="settings-about-value">Aero Dock {__APP_VERSION__}</span>
           </div>
           {storage && (
             <>
               <div className="ctl-row">
-                <span className="ctl-label">Storage</span>
+                <span className="ctl-label">{t("settings.about.storage")}</span>
                 <span className="settings-about-value">
-                  {storage.portable ? "Portable" : "Installed"}
+                  {storage.portable ? t("settings.about.portable") : t("settings.about.installed")}
                 </span>
               </div>
               <p className="settings-note settings-path">{storage.dataDir}</p>
             </>
           )}
           <div className="ctl-row">
-            <span className="ctl-label">Project</span>
+            <span className="ctl-label">{t("settings.about.project")}</span>
             <div className="ctl-actions">
               <button className="aero-button" onClick={() => void openLink(REPO_URL)}>
-                View on GitHub
+                {t("settings.about.github")}
               </button>
               <button className="aero-button" onClick={() => void openLink(KOFI_URL)}>
-                Support on Ko-fi
+                {t("support.cta")}
               </button>
             </div>
           </div>
         </section>
 
         <footer className="settings-footer">
-          Aero Dock {__APP_VERSION__} — made with light, water, and glass.
+          {t("settings.footer", { version: __APP_VERSION__ })}
         </footer>
       </main>
     </div>

@@ -6,6 +6,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useEffect } from "react";
 import { springs } from "../../engine/animation/springs";
 import { ipc } from "../../ipc/commands";
+import { t } from "../../i18n";
 import { notify } from "../feedback/toastStore";
 import type { Settings } from "../../ipc/types";
 import { useDockIcons } from "../../state/dockStore";
@@ -85,7 +86,7 @@ export function StackFlyout({ edge }: StackFlyoutProps) {
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 transition={{ ...springs.bloom, delay: Math.min(i * 0.025, 0.3) }}
                 onClick={() => {
-                  ipc.launch(child.path).catch(notify.on(`Could not open ${child.name}`));
+                  ipc.launch(child.path).catch(notify.on(t("common.openFailed", { name: child.name })));
                   close();
                 }}
                 title={child.name}

@@ -6,6 +6,7 @@
 import { motion } from "motion/react";
 import { useState } from "react";
 import { ipc } from "../../ipc/commands";
+import { t, useT } from "../../i18n";
 import { KOFI_URL } from "../../links";
 import type { DockEdge } from "../../ipc/types";
 import { bloomOffset, edgePanelStyle } from "../dock/menuStore";
@@ -15,12 +16,13 @@ import { importStarterApps, startEmpty } from "./firstRun";
 import "./welcome.css";
 
 export function Welcome({ edge }: { edge: DockEdge }) {
+  useT();
   const [busy, setBusy] = useState(false);
 
   const run = (action: () => Promise<void>) => {
     setBusy(true);
     action().catch((e) => {
-      notify.error("Setup failed — you can still drag apps onto the dock", e);
+      notify.error(t("welcome.setupFailed"), e);
       setBusy(false);
     });
     // success needs no cleanup: the settings event flips
@@ -41,30 +43,30 @@ export function Welcome({ edge }: { edge: DockEdge }) {
       transition={{ ...springs.bloom, delay: 0.25 }}
     >
       <span className="welcome-orb" aria-hidden />
-      <h1>Welcome to Aero Dock</h1>
-      <p>Glass, water, and light for your desktop. Let's set up your dock.</p>
+      <h1>{t("welcome.title")}</h1>
+      <p>{t("welcome.lead")}</p>
       <div className="welcome-actions">
         <button className="welcome-primary" disabled={busy} onClick={() => run(importStarterApps)}>
-          {busy ? "Importing…" : "Import my apps"}
+          {busy ? t("welcome.importing") : t("welcome.import")}
         </button>
         <button className="welcome-secondary" disabled={busy} onClick={() => run(startEmpty)}>
-          Start empty
+          {t("welcome.empty")}
         </button>
       </div>
       <p className="welcome-hint">
-        Tip: drop any app or folder from Explorer onto the dock to pin it.
+        {t("welcome.tip")}
       </p>
       <p className="welcome-support">
-        Free and independently developed.{" "}
+        {t("welcome.support")}{" "}
         <button
           className="welcome-support-link"
           onClick={() =>
             ipc
               .launch(KOFI_URL)
-              .catch((e) => notify.error("Could not open the browser", e))
+              .catch((e) => notify.error(t("welcome.browserFailed"), e))
           }
         >
-          Support on Ko-fi ☕
+          {t("support.cta")} ☕
         </button>
       </p>
     </motion.div>

@@ -8,6 +8,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { ipc } from "../../../ipc/commands";
+import { t, useT } from "../../../i18n";
 import type { MediaAction, NowPlaying } from "../../../ipc/types";
 import type { WidgetProps } from "../registry";
 
@@ -36,6 +37,7 @@ function Glyph({ action, playing }: { action: MediaAction; playing: boolean }) {
 }
 
 export function MusicWidget(_: WidgetProps) {
+  useT();
   const [track, setTrack] = useState<NowPlaying | null>(null);
 
   const refresh = useCallback(() => {
@@ -62,7 +64,7 @@ export function MusicWidget(_: WidgetProps) {
   };
 
   if (!track?.active) {
-    return <div className="w-empty">Nothing playing</div>;
+    return <div className="w-empty">{t("music.nothing")}</div>;
   }
 
   return (
@@ -72,7 +74,7 @@ export function MusicWidget(_: WidgetProps) {
           {track.title}
         </div>
         <div className="w-music-artist" title={track.artist}>
-          {track.artist || track.album || "Unknown artist"}
+          {track.artist || track.album || t("music.unknownArtist")}
         </div>
       </div>
       <div className="w-music-controls">
@@ -81,7 +83,15 @@ export function MusicWidget(_: WidgetProps) {
             key={action}
             className="w-music-btn"
             data-primary={action === "playpause"}
-            aria-label={action === "playpause" ? (track.playing ? "Pause" : "Play") : action}
+            aria-label={
+              action === "playpause"
+                ? track.playing
+                  ? t("music.pause")
+                  : t("music.play")
+                : action === "next"
+                  ? t("music.next")
+                  : t("music.previous")
+            }
             // the frame drags on pointerdown, so a button press must not
             // also start moving the widget
             onPointerDown={(e) => e.stopPropagation()}

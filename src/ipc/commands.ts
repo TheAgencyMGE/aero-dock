@@ -149,6 +149,10 @@ export const ipc = {
   widgetMediaControl: (action: MediaAction) =>
     invoke<boolean>("widget_media_control", { action }),
 
+  /** Relabel the tray menu in the interface language. */
+  setTrayLabels: (labels: { toggle: string; settings: string; support: string; quit: string }) =>
+    invoke<void>("set_tray_labels", { labels }),
+
   // dock window
   resizeDock: (width: number, height: number) =>
     invoke<void>("resize_dock", { width, height }),

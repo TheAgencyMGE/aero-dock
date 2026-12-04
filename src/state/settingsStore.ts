@@ -8,6 +8,7 @@ import { listen } from "@tauri-apps/api/event";
 import { create } from "zustand";
 import { ipc } from "../ipc/commands";
 import { EVENTS, type Settings } from "../ipc/types";
+import { useI18n } from "../i18n";
 
 interface SettingsState {
   settings: Settings | null;
@@ -40,3 +41,10 @@ export const useSettings = create<SettingsState>((set, get) => ({
     await ipc.setSettings(draft);
   },
 }));
+
+// Every window follows the language in settings, so changing it in the
+// settings window relabels the dock, the widgets and the tray at once.
+useSettings.subscribe((state) => {
+  const wanted = state.settings?.language ?? "system";
+  if (wanted !== useI18n.getState().setting) useI18n.getState().setLanguage(wanted);
+});

@@ -8,6 +8,7 @@
 
 import { useEffect, useState } from "react";
 import { ipc } from "../../ipc/commands";
+import { locale, t, tp, useT } from "../../i18n";
 import { useSystem } from "../../state/systemStore";
 import { notify } from "../feedback/toastStore";
 import "./widgets.css";
@@ -104,6 +105,7 @@ interface WidgetClusterProps {
 }
 
 export function WidgetCluster({ showClock = true, showStatus = true }: WidgetClusterProps) {
+  useT();
   const { status, hydrate } = useSystem();
   const now = useClock();
 
@@ -111,20 +113,20 @@ export function WidgetCluster({ showClock = true, showStatus = true }: WidgetClu
     hydrate();
   }, [hydrate]);
 
-  const time = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-  const date = now.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" });
+  const time = now.toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" });
+  const date = now.toLocaleDateString(locale(), { weekday: "short", month: "short", day: "numeric" });
 
   const onVolumeWheel = (e: React.WheelEvent) => {
     if (!status?.volume.available) return;
     const next = Math.max(0, Math.min(100, status.volume.level + (e.deltaY < 0 ? 4 : -4)));
-    ipc.setVolume(next).catch(notify.on("Could not change the volume"));
+    ipc.setVolume(next).catch(notify.on(t("corner.status.volumeFailed")));
   };
 
   const binTooltip = status
     ? status.recycleBin.items === 0
-      ? "Recycle Bin (empty)"
-      : `Recycle Bin — ${status.recycleBin.items} item${status.recycleBin.items === 1 ? "" : "s"}`
-    : "Recycle Bin";
+      ? t("corner.binEmpty")
+      : tp("corner.binItems", status.recycleBin.items)
+    : t("corner.bin");
 
   if (!showClock && !showStatus) return null;
 
@@ -141,11 +143,15 @@ export function WidgetCluster({ showClock = true, showStatus = true }: WidgetClu
         {status?.battery.present && (
           <button
             className="widget-chip widget-chip-button"
-            title={`Battery ${status.battery.percent}%${status.battery.charging ? " (charging)" : ""} — click for power settings`}
+            title={
+              status.battery.charging
+                ? t("corner.batteryCharging", { percent: status.battery.percent })
+                : t("corner.battery", { percent: status.battery.percent })
+            }
             onClick={() =>
               ipc
                 .launch("ms-settings:batterysaver")
-                .catch(notify.on("Could not open power settings"))
+                .catch(notify.on(t("corner.status.powerFailed")))
             }
           >
             <BatteryGlyph percent={status.battery.percent} charging={status.battery.charging} />
@@ -153,9 +159,9 @@ export function WidgetCluster({ showClock = true, showStatus = true }: WidgetClu
         )}
         <button
           className="widget-chip widget-chip-button"
-          title={`${status?.internet ? "Connected" : "No internet"} — click for network settings`}
+          title={status?.internet ? t("corner.online") : t("corner.offline")}
           onClick={() =>
-            ipc.launch("ms-settings:network").catch(notify.on("Could not open network settings"))
+            ipc.launch("ms-settings:network").catch(notify.on(t("corner.status.networkFailed")))
           }
         >
           <NetworkGlyph online={status?.internet ?? false} />
@@ -163,12 +169,16 @@ export function WidgetCluster({ showClock = true, showStatus = true }: WidgetClu
         {status?.volume.available && (
           <button
             className="widget-chip widget-chip-button"
-            title={`Volume ${status.volume.level}%${status.volume.muted ? " (muted)" : ""} — scroll to adjust, click to mute`}
+            title={
+              status.volume.muted
+                ? t("corner.volumeMuted", { level: status.volume.level })
+                : t("corner.volume", { level: status.volume.level })
+            }
             onWheel={onVolumeWheel}
             onClick={() =>
               ipc
                 .setVolume(undefined, !status.volume.muted)
-                .catch(notify.on("Could not change the volume"))
+                .catch(notify.on(t("corner.status.volumeFailed")))
             }
           >
             <VolumeGlyph level={status.volume.level} muted={status.volume.muted} />
@@ -176,11 +186,11 @@ export function WidgetCluster({ showClock = true, showStatus = true }: WidgetClu
         )}
         <button
           className="widget-chip widget-chip-button"
-          title={`${binTooltip} — click to open, right-click to empty`}
-          onClick={() => ipc.openRecycleBin().catch(notify.on("Could not open the Recycle Bin"))}
+          title={t("corner.binHint", { bin: binTooltip })}
+          onClick={() => ipc.openRecycleBin().catch(notify.on(t("corner.status.binOpenFailed")))}
           onContextMenu={(e) => {
             e.preventDefault();
-            ipc.emptyRecycleBin().catch(notify.on("Could not empty the Recycle Bin"));
+            ipc.emptyRecycleBin().catch(notify.on(t("corner.status.binEmptyFailed")));
           }}
         >
           <BinGlyph full={(status?.recycleBin.items ?? 0) > 0} />

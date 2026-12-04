@@ -9,6 +9,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { springs } from "../../engine/animation/springs";
 import { ipc } from "../../ipc/commands";
+import { t } from "../../i18n";
 import { notify } from "../feedback/toastStore";
 import type { Settings } from "../../ipc/types";
 import { targetKey, useRunning, windowKey } from "../../state/runningStore";
@@ -167,7 +168,7 @@ export function WindowsFlyout({ edge }: WindowsFlyoutProps) {
                     else slotRefs.current.delete(w.hwnd);
                   }}
                   onClick={() => {
-                    ipc.activateWindow(w.hwnd).catch(notify.on("Could not focus that window"));
+                    ipc.activateWindow(w.hwnd).catch(notify.on(t("menu.status.focusFailed")));
                     close();
                   }}
                   title={w.title}
@@ -176,8 +177,8 @@ export function WindowsFlyout({ edge }: WindowsFlyoutProps) {
                   <span className="windows-preview-title">{w.title}</span>
                   <button
                     className="windows-flyout-close"
-                    title="Close window"
-                    onClick={() => ipc.closeWindow(w.hwnd).catch(notify.on("Could not close that window"))}
+                    title={t("menu.closeWindow")}
+                    onClick={() => ipc.closeWindow(w.hwnd).catch(notify.on(t("previews.closeFailed")))}
                   >
                     ✕
                   </button>

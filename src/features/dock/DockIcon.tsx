@@ -21,6 +21,7 @@ import { exeKey, useAppAudio } from "../../state/audioStore";
 import { useRunning } from "../../state/runningStore";
 import { useDockIcons } from "../../state/dockStore";
 import { useMenu } from "./menuStore";
+import { t } from "../../i18n";
 
 interface DockIconProps {
   item: DockItemView;
@@ -301,7 +302,7 @@ export function DockIcon({
         >
           <Speaker muted={audio.muted} />
           <span className="dock-volume-value">
-            {audio.muted ? "Muted" : `${audio.volume}%`}
+            {audio.muted ? t("dock.muted") : `${audio.volume}%`}
           </span>
           <span className="dock-volume-track" aria-hidden>
             <span
@@ -350,7 +351,7 @@ export function DockIcon({
         )}
       </span>
       {audio?.muted && (
-        <span className="dock-muted-badge" title={`${item.name} is muted`}>
+        <span className="dock-muted-badge" title={t("dock.appMuted", { name: item.name })}>
           <Speaker muted />
         </span>
       )}

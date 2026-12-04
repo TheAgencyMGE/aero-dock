@@ -8,6 +8,7 @@
  */
 
 import { useEffect, useState } from "react";
+import { locale, t, useT } from "../../../i18n";
 import type { WidgetProps } from "../registry";
 
 function useNow(everyMs: number): Date {
@@ -20,6 +21,7 @@ function useNow(everyMs: number): Date {
 }
 
 export function ClockWidget({ widget }: WidgetProps) {
+  useT();
   const { seconds, twentyFourHour, analog } = widget.options;
   const now = useNow(seconds ? 1000 : 15000);
 
@@ -38,9 +40,9 @@ export function ClockWidget({ widget }: WidgetProps) {
           {pad(m)}
           {seconds && <span className="w-clock-seconds">{pad(s)}</span>}
         </div>
-        {!twentyFourHour && <div className="w-clock-meridiem">{h < 12 ? "AM" : "PM"}</div>}
+        {!twentyFourHour && <div className="w-clock-meridiem">{h < 12 ? t("clock.am") : t("clock.pm")}</div>}
         <div className="w-clock-date">
-          {now.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}
+          {now.toLocaleDateString(locale(), { weekday: "long", month: "long", day: "numeric" })}
         </div>
       </div>
     );

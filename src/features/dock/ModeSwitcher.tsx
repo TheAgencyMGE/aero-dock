@@ -12,6 +12,7 @@ import { useEffect, useRef, useState } from "react";
 import { create } from "zustand";
 import { springs } from "../../engine/animation/springs";
 import { ipc } from "../../ipc/commands";
+import { t, tp, useT } from "../../i18n";
 import type { DockEdge, Settings } from "../../ipc/types";
 import { notify } from "../feedback/toastStore";
 // the glyph rules are shared with the settings picker so both ends agree
@@ -45,18 +46,21 @@ function describe(report: {
 }): string {
   const bits: string[] = [];
   if (report.windowsMoved > 0) {
-    bits.push(`${report.windowsMoved} window${report.windowsMoved === 1 ? "" : "s"} placed`);
+    bits.push(tp("switcher.windowsPlaced", report.windowsMoved));
   }
   if (report.appsLaunched > 0) {
-    bits.push(`${report.appsLaunched} app${report.appsLaunched === 1 ? "" : "s"} opened`);
+    bits.push(tp("switcher.appsOpened", report.appsLaunched));
   }
   if (report.audioApplied > 0) {
-    bits.push("volumes set");
+    bits.push(t("switcher.volumesSet"));
   }
-  return bits.length > 0 ? `${report.modeName}: ${bits.join(", ")}` : report.modeName;
+  return bits.length > 0
+    ? t("switcher.report", { mode: report.modeName, details: bits.join(t("modes.restore.separator")) })
+    : report.modeName;
 }
 
 export function ModeSwitcher({ settings, edge }: { settings: Settings; edge: DockEdge }) {
+  useT();
   const { open, anchor, setOpen } = useModeSwitcher();
   const ref = useRef<HTMLButtonElement>(null);
   const [busy, setBusy] = useState(false);
@@ -90,7 +94,7 @@ export function ModeSwitcher({ settings, edge }: { settings: Settings; edge: Doc
     ipc
       .switchMode(id)
       .then((report) => notify.info(describe(report)))
-      .catch(notify.on("Could not switch mode"))
+      .catch(notify.on(t("switcher.switchFailed")))
       .finally(() => setBusy(false));
   };
 
@@ -100,9 +104,9 @@ export function ModeSwitcher({ settings, edge }: { settings: Settings; edge: Doc
         ref={ref}
         className="mode-tile"
         data-busy={busy}
-        aria-label={`Mode: ${active?.name ?? "none"}`}
+        aria-label={t("switcher.label", { mode: active?.name ?? t("switcher.none") })}
         aria-expanded={open}
-        title={active ? `Mode: ${active.name}` : "Modes"}
+        title={active ? t("switcher.label", { mode: active.name }) : t("modes.title")}
         onClick={() => {
           const el = ref.current;
           setOpen(!open, el ? anchorFor(el) : null);
@@ -126,7 +130,7 @@ export function ModeSwitcher({ settings, edge }: { settings: Settings; edge: Doc
             exit={{ opacity: 0, scale: 0.94, filter: "blur(6px)", transition: { duration: 0.16 } }}
             transition={springs.bloom}
           >
-            <div className="mode-flyout-title">Modes</div>
+            <div className="mode-flyout-title">{t("modes.title")}</div>
             {settings.modes.modes.map((mode) => (
               <button
                 key={mode.id}
@@ -143,9 +147,9 @@ export function ModeSwitcher({ settings, edge }: { settings: Settings; edge: Doc
                 <span className="mode-row-body">
                   <span className="mode-row-name">{mode.name}</span>
                   <span className="mode-row-meta">
-                    {mode.pinned.length} pinned
+                    {tp("modes.meta.pinned", mode.pinned.length)}
                     {mode.workspace.windows.length > 0 &&
-                      ` · ${mode.workspace.windows.length} windows`}
+                      ` · ${tp("modes.meta.windows", mode.workspace.windows.length)}`}
                   </span>
                 </span>
               </button>
@@ -156,21 +160,21 @@ export function ModeSwitcher({ settings, edge }: { settings: Settings; edge: Doc
               onClick={() => {
                 ipc
                   .captureWorkspace()
-                  .then(() => notify.info(`Saved this desktop to ${active?.name ?? "the mode"}`))
-                  .catch(notify.on("Could not save the workspace"));
+                  .then(() => notify.info(t("switcher.saved", { mode: active?.name ?? t("switcher.theMode") })))
+                  .catch(notify.on(t("modes.status.saveFailed")));
                 setOpen(false);
               }}
             >
-              Save windows to this mode
+              {t("switcher.saveWindows")}
             </button>
             <button
               className="mode-row mode-row-plain"
               onClick={() => {
-                ipc.openSettings().catch(notify.on("Could not open settings"));
+                ipc.openSettings().catch(notify.on(t("switcher.settingsFailed")));
                 setOpen(false);
               }}
             >
-              Manage modes…
+              {t("switcher.manage")}
             </button>
           </motion.div>
         )}

@@ -13,6 +13,7 @@
  */
 
 import { useCallback, useEffect, useState } from "react";
+import { t, useT, type MessageKey } from "../../../i18n";
 import type { WidgetProps } from "../registry";
 
 /** Refreshed on the quarter hour; weather does not change faster. */
@@ -26,17 +27,17 @@ interface Reading {
 }
 
 /** The WMO codes Open-Meteo returns, grouped into what to draw. */
-function describe(code: number): { label: string; icon: Icon } {
-  if (code === 0) return { label: "Clear", icon: "sun" };
-  if (code <= 2) return { label: "Partly cloudy", icon: "partly" };
-  if (code === 3) return { label: "Overcast", icon: "cloud" };
-  if (code <= 48) return { label: "Fog", icon: "cloud" };
-  if (code <= 57) return { label: "Drizzle", icon: "rain" };
-  if (code <= 67) return { label: "Rain", icon: "rain" };
-  if (code <= 77) return { label: "Snow", icon: "snow" };
-  if (code <= 82) return { label: "Showers", icon: "rain" };
-  if (code <= 86) return { label: "Snow showers", icon: "snow" };
-  return { label: "Thunderstorm", icon: "storm" };
+function describe(code: number): { label: MessageKey; icon: Icon } {
+  if (code === 0) return { label: "weather.clear", icon: "sun" };
+  if (code <= 2) return { label: "weather.partlyCloudy", icon: "partly" };
+  if (code === 3) return { label: "weather.overcast", icon: "cloud" };
+  if (code <= 48) return { label: "weather.fog", icon: "cloud" };
+  if (code <= 57) return { label: "weather.drizzle", icon: "rain" };
+  if (code <= 67) return { label: "weather.rain", icon: "rain" };
+  if (code <= 77) return { label: "weather.snow", icon: "snow" };
+  if (code <= 82) return { label: "weather.showers", icon: "rain" };
+  if (code <= 86) return { label: "weather.snowShowers", icon: "snow" };
+  return { label: "weather.thunderstorm", icon: "storm" };
 }
 
 type Icon = "sun" | "partly" | "cloud" | "rain" | "snow" | "storm";
@@ -82,6 +83,7 @@ function WeatherIcon({ icon, isDay }: { icon: Icon; isDay: boolean }) {
 }
 
 export function WeatherWidget({ widget, allowNetwork }: WidgetProps) {
+  useT();
   const { latitude, longitude, place, celsius } = widget.options;
   const [reading, setReading] = useState<Reading | null>(null);
   const [failed, setFailed] = useState(false);
@@ -135,22 +137,22 @@ export function WeatherWidget({ widget, allowNetwork }: WidgetProps) {
   if (!located) {
     return (
       <div className="w-empty">
-        Set a location for this widget in Settings, then Widgets.
+        {t("weather.needsLocation")}
       </div>
     );
   }
   if (!allowNetwork) {
     return (
       <div className="w-empty">
-        Weather is offline. Allow it in Settings, then Widgets.
+        {t("weather.offline")}
       </div>
     );
   }
   if (failed && !reading) {
-    return <div className="w-empty">Could not reach the weather service.</div>;
+    return <div className="w-empty">{t("weather.failed")}</div>;
   }
   if (!reading) {
-    return <div className="w-empty">Checking the sky…</div>;
+    return <div className="w-empty">{t("weather.loading")}</div>;
   }
 
   const { label, icon } = describe(reading.code);
@@ -163,8 +165,8 @@ export function WeatherWidget({ widget, allowNetwork }: WidgetProps) {
           {reading.temperature}
           <span className="w-weather-unit">{celsius ? "°C" : "°F"}</span>
         </div>
-        <div className="w-weather-label">{label}</div>
-        <div className="w-weather-place">{place || "Your location"}</div>
+        <div className="w-weather-label">{t(label)}</div>
+        <div className="w-weather-place">{place || t("weather.yourLocation")}</div>
       </div>
     </div>
   );

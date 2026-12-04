@@ -8,6 +8,7 @@
 
 import { useState } from "react";
 import { ipc } from "../../ipc/commands";
+import { ago, t, tp, useT } from "../../i18n";
 import type { DockMode, Settings } from "../../ipc/types";
 import { ModeIconPicker, isPictorial, resolveGlyph } from "./ModeIconPicker";
 import { AeroToggle } from "./controls";
@@ -17,17 +18,12 @@ interface Props {
   onStatus: (tone: "ok" | "error", text: string) => void;
 }
 
-/** "just now", "12 minutes ago", "3 days ago". */
+/** "saved just now", "saved 12 minutes ago", "saved 3 days ago". */
 function savedAgo(capturedAt: number): string {
-  if (capturedAt === 0) return "nothing saved yet";
+  if (capturedAt === 0) return t("modes.savedNever");
   const seconds = Math.max(0, Math.floor(Date.now() / 1000) - capturedAt);
-  if (seconds < 60) return "saved just now";
-  const minutes = Math.floor(seconds / 60);
-  if (minutes < 60) return `saved ${minutes} minute${minutes === 1 ? "" : "s"} ago`;
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `saved ${hours} hour${hours === 1 ? "" : "s"} ago`;
-  const days = Math.floor(hours / 24);
-  return `saved ${days} day${days === 1 ? "" : "s"} ago`;
+  if (seconds < 60) return t("modes.savedJustNow");
+  return t("modes.saved", { when: ago(seconds) });
 }
 
 function ModeRow({
@@ -39,6 +35,7 @@ function ModeRow({
   active: boolean;
   onStatus: Props["onStatus"];
 }) {
+  const t = useT();
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(mode.name);
   const [glyph, setGlyph] = useState(mode.glyph);
@@ -58,28 +55,28 @@ function ModeRow({
         <div className="mode-card-title">
           <strong>{mode.name}</strong>
           <span className="mode-card-meta">
-            {mode.pinned.length} pinned · {mode.workspace.windows.length} windows ·{" "}
-            {mode.audio.length} volumes
+            {tp("modes.meta.pinned", mode.pinned.length)} · {tp("modes.meta.windows", mode.workspace.windows.length)} ·{" "}
+            {tp("modes.meta.volumes", mode.audio.length)}
           </span>
         </div>
         {active ? (
-          <span className="mode-card-badge">Active</span>
+          <span className="mode-card-badge">{t("modes.active")}</span>
         ) : (
           <button
             className="aero-button"
             onClick={() =>
               ipc
                 .switchMode(mode.id)
-                .then((r) => onStatus("ok", `Switched to ${r.modeName}.`))
-                .catch(fail("Could not switch"))
+                .then((r) => onStatus("ok", t("modes.status.switched", { name: r.modeName })))
+                .catch(fail(t("modes.status.switchFailed")))
             }
           >
-            Switch to
+            {t("modes.switchTo")}
           </button>
         )}
       </div>
 
-      <p className="settings-note">Workspace: {savedAgo(mode.workspace.capturedAt)}</p>
+      <p className="settings-note">{t("modes.workspace", { saved: savedAgo(mode.workspace.capturedAt) })}</p>
 
       <div className="mode-card-actions">
         <button
@@ -87,11 +84,11 @@ function ModeRow({
           onClick={() =>
             ipc
               .captureWorkspace(mode.id)
-              .then(() => onStatus("ok", `Saved the open windows to ${mode.name}.`))
-              .catch(fail("Could not save the workspace"))
+              .then(() => onStatus("ok", t("modes.status.saved", { name: mode.name })))
+              .catch(fail(t("modes.status.saveFailed")))
           }
         >
-          Save windows
+          {t("modes.saveWindows")}
         </button>
         <button
           className="aero-button"
@@ -102,16 +99,19 @@ function ModeRow({
               .then((r) =>
                 onStatus(
                   "ok",
-                  `Placed ${r.moved} window${r.moved === 1 ? "" : "s"}` +
-                    (r.launched > 0 ? `, opened ${r.launched}` : "") +
-                    (r.missing > 0 ? `, ${r.missing} could not be restored` : "") +
-                    ".",
+                  [
+                    tp("modes.restore.placed", r.moved),
+                    r.launched > 0 ? tp("modes.restore.opened", r.launched) : null,
+                    r.missing > 0 ? tp("modes.restore.missing", r.missing) : null,
+                  ]
+                    .filter(Boolean)
+                    .join(t("modes.restore.separator")) + t("modes.restore.end"),
                 ),
               )
-              .catch(fail("Could not restore the workspace"))
+              .catch(fail(t("modes.status.restoreFailed")))
           }
         >
-          Restore windows
+          {t("modes.restoreWindows")}
         </button>
         <button
           className="aero-button"
@@ -119,21 +119,21 @@ function ModeRow({
           onClick={() =>
             ipc
               .clearWorkspace(mode.id)
-              .then(() => onStatus("ok", `Cleared the saved windows for ${mode.name}.`))
-              .catch(fail("Could not clear the workspace"))
+              .then(() => onStatus("ok", t("modes.status.cleared", { name: mode.name })))
+              .catch(fail(t("modes.status.clearFailed")))
           }
         >
-          Clear
+          {t("modes.clear")}
         </button>
         <button className="aero-button" onClick={() => setEditing((v) => !v)}>
-          {editing ? "Done" : "Edit"}
+          {editing ? t("common.done") : t("common.edit")}
         </button>
       </div>
 
       {editing && (
         <div className="mode-card-edit">
           <label className="ctl-row">
-            <span className="ctl-label">Name</span>
+            <span className="ctl-label">{t("modes.name")}</span>
             <input
               className="ctl-text"
               value={name}
@@ -141,23 +141,23 @@ function ModeRow({
               onBlur={() =>
                 ipc
                   .renameMode(mode.id, name, glyph)
-                  .catch(fail("Could not rename"))
+                  .catch(fail(t("modes.status.renameFailed")))
               }
             />
           </label>
           <div className="mode-icon-field">
-            <span className="ctl-label">Tile icon</span>
+            <span className="ctl-label">{t("modes.tileIcon")}</span>
             <ModeIconPicker
               name={name}
               glyph={glyph}
               onChange={(next) => {
                 setGlyph(next);
-                ipc.renameMode(mode.id, name, next).catch(fail("Could not save the icon"));
+                ipc.renameMode(mode.id, name, next).catch(fail(t("modes.status.iconFailed")));
               }}
             />
           </div>
           <label className="ctl-row ctl-row-stacked">
-            <span className="ctl-label">Switch to this mode for</span>
+            <span className="ctl-label">{t("modes.apps")}</span>
             <input
               className="ctl-text"
               value={apps}
@@ -172,25 +172,22 @@ function ModeRow({
                       .map((a) => a.trim())
                       .filter(Boolean),
                   )
-                  .catch(fail("Could not save the app list"))
+                  .catch(fail(t("modes.status.appsFailed")))
               }
             />
           </label>
-          <p className="settings-note">
-            Comma separated executable names. Bringing one of them to the front
-            switches to this mode while automatic switching is on.
-          </p>
+          <p className="settings-note">{t("modes.appsNote")}</p>
           <div className="mode-card-actions">
             <button
               className="aero-button aero-button-danger"
               onClick={() =>
                 ipc
                   .deleteMode(mode.id)
-                  .then(() => onStatus("ok", `Deleted ${mode.name}.`))
-                  .catch(fail("Could not delete the mode"))
+                  .then(() => onStatus("ok", t("modes.status.deleted", { name: mode.name })))
+                  .catch(fail(t("modes.status.deleteFailed")))
               }
             >
-              Delete mode
+              {t("modes.delete")}
             </button>
           </div>
         </div>
@@ -200,16 +197,17 @@ function ModeRow({
 }
 
 export function ModesCard({ settings, onStatus }: Props) {
+  const t = useT();
   const [newName, setNewName] = useState("");
   const modes = settings.modes;
 
   return (
     <section className="settings-card glass">
-      <h2>Modes</h2>
+      <h2>{t("modes.title")}</h2>
       <AeroToggle
-        label="Use modes"
+        label={t("modes.use")}
         checked={modes.enabled}
-        hint="Each mode keeps its own pinned apps, window layout and per-app volumes"
+        hint={t("modes.useHint")}
         onChange={(v) =>
           ipc
             .enableModes(v)
@@ -217,40 +215,39 @@ export function ModesCard({ settings, onStatus }: Props) {
               onStatus(
                 "ok",
                 v
-                  ? "Modes are on. Your current dock became the first one."
-                  : "Modes are off. The dock keeps the pins it is showing.",
+                  ? t("modes.status.on")
+                  : t("modes.status.off"),
               ),
             )
-            .catch((e) => onStatus("error", `Could not change modes: ${e}`))
+            .catch((e) => onStatus("error", t("modes.status.toggleFailed", { error: String(e) })))
         }
       />
 
       {modes.enabled && (
         <>
           <AeroToggle
-            label="Also put windows back when switching"
+            label={t("modes.restoreOnSwitch")}
             checked={modes.restoreWorkspaceOnSwitch}
-            hint="Moves open windows and reopens closed apps to match the mode"
+            hint={t("modes.restoreOnSwitchHint")}
             onChange={(v) =>
               ipc
                 .setRestoreWorkspaceOnSwitch(v)
-                .catch((e) => onStatus("error", `Could not change that: ${e}`))
+                .catch((e) => onStatus("error", t("modes.status.changeFailed", { error: String(e) })))
             }
           />
           <AeroToggle
-            label="Switch automatically by app"
+            label={t("modes.autoSwitch")}
             checked={modes.autoSwitch}
-            hint="Follows the app you bring to the front into the mode that claims it"
+            hint={t("modes.autoSwitchHint")}
             onChange={(v) =>
               ipc
                 .setAutoSwitch(v)
-                .catch((e) => onStatus("error", `Could not change that: ${e}`))
+                .catch((e) => onStatus("error", t("modes.status.changeFailed", { error: String(e) })))
             }
           />
           {modes.autoSwitch && (
             <p className="settings-note">
-              An automatic switch changes pins and volumes only. It never moves
-              your windows, which would fight the app you just clicked on.
+              {t("modes.autoSwitchNote")}
             </p>
           )}
 
@@ -266,12 +263,12 @@ export function ModesCard({ settings, onStatus }: Props) {
           </div>
 
           <div className="ctl-row">
-            <span className="ctl-label">New mode</span>
+            <span className="ctl-label">{t("modes.new")}</span>
             <div className="ctl-actions">
               <input
                 className="ctl-text ctl-text-mid"
                 value={newName}
-                placeholder="Gaming"
+                placeholder={t("modes.newPlaceholder")}
                 onChange={(e) => setNewName(e.target.value)}
               />
               <button
@@ -281,13 +278,13 @@ export function ModesCard({ settings, onStatus }: Props) {
                   ipc
                     .createMode(newName.trim(), null, false)
                     .then(() => {
-                      onStatus("ok", `Added ${newName.trim()}.`);
+                      onStatus("ok", t("modes.status.added", { name: newName.trim() }));
                       setNewName("");
                     })
-                    .catch((e) => onStatus("error", `Could not add the mode: ${e}`))
+                    .catch((e) => onStatus("error", t("modes.status.addFailed", { error: String(e) })))
                 }
               >
-                Add empty
+                {t("modes.addEmpty")}
               </button>
               <button
                 className="aero-button"
@@ -296,19 +293,18 @@ export function ModesCard({ settings, onStatus }: Props) {
                   ipc
                     .createMode(newName.trim(), null, true)
                     .then(() => {
-                      onStatus("ok", `Added ${newName.trim()} with the current pins.`);
+                      onStatus("ok", t("modes.status.addedCopy", { name: newName.trim() }));
                       setNewName("");
                     })
-                    .catch((e) => onStatus("error", `Could not add the mode: ${e}`))
+                    .catch((e) => onStatus("error", t("modes.status.addFailed", { error: String(e) })))
                 }
               >
-                Copy current
+                {t("modes.copyCurrent")}
               </button>
             </div>
           </div>
           <p className="settings-note">
-            A new mode starts with the first letter of its name on the tile.
-            Open <strong>Edit</strong> on it to pick an icon.
+            {t("modes.newNote")}
           </p>
         </>
       )}

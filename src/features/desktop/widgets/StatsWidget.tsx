@@ -8,6 +8,7 @@
 
 import { useEffect, useState } from "react";
 import { ipc } from "../../../ipc/commands";
+import { locale, t, useT } from "../../../i18n";
 import type { SystemLoad } from "../../../ipc/types";
 import type { WidgetProps } from "../registry";
 
@@ -38,6 +39,7 @@ function Meter({ label, percent, detail }: { label: string; percent: number; det
 }
 
 export function StatsWidget(_: WidgetProps) {
+  useT();
   const [load, setLoad] = useState<SystemLoad | null>(null);
 
   useEffect(() => {
@@ -62,18 +64,19 @@ export function StatsWidget(_: WidgetProps) {
   }, []);
 
   if (!load) {
-    return <div className="w-empty">Reading the machine…</div>;
+    return <div className="w-empty">{t("stats.loading")}</div>;
   }
 
-  const gb = (mb: number) => (mb / 1024).toFixed(1);
+  const gb = (mb: number) =>
+    (mb / 1024).toLocaleString(locale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
   return (
     <div className="w-stats">
-      <Meter label="Processor" percent={load.cpuPercent} detail="across all cores" />
+      <Meter label={t("stats.processor")} percent={load.cpuPercent} detail={t("stats.allCores")} />
       <Meter
-        label="Memory"
+        label={t("stats.memory")}
         percent={load.memoryPercent}
-        detail={`${gb(load.memoryUsedMb)} of ${gb(load.memoryTotalMb)} GB`}
+        detail={t("stats.memoryDetail", { used: gb(load.memoryUsedMb), total: gb(load.memoryTotalMb) })}
       />
       <div className="w-stat-uptime">Up {uptimeLabel(load.uptimeSeconds)}</div>
     </div>

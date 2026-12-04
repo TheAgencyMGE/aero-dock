@@ -7,6 +7,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useState } from "react";
 import { springs } from "../../engine/animation/springs";
 import { ipc } from "../../ipc/commands";
+import { t, useT } from "../../i18n";
 import { notify } from "../feedback/toastStore";
 import type { AudioDevice, Settings } from "../../ipc/types";
 import { exeKey, useAppAudio } from "../../state/audioStore";
@@ -49,7 +50,7 @@ async function stackWithPrevious(settings: Settings, itemId: string): Promise<un
       id: `pin-${crypto.randomUUID()}`,
       kind: "stack",
       path: "",
-      name: `${prev.name} & more`,
+      name: t("menu.stackName", { name: prev.name }),
       icon: null,
       children: [prev, current],
     };
@@ -77,13 +78,13 @@ function buildActions(item: DockItemView, settings: Settings): Action[] {
 
   // stacks have their own compact menu
   if (item.kind === "stack") {
-    actions.push({ label: "Unstack", run: () => unstack(settings, item.id) });
+    actions.push({ label: t("menu.unstack"), run: () => unstack(settings, item.id) });
     actions.push({
-      label: "Unpin from Dock",
+      label: t("menu.unpin"),
       run: () => ipc.unpinItem(item.id),
     });
     actions.push({
-      label: "Dock settings…",
+      label: t("menu.settings"),
       separatorAbove: true,
       run: () => ipc.openSettings(),
     });
@@ -91,21 +92,21 @@ function buildActions(item: DockItemView, settings: Settings): Action[] {
   }
 
   actions.push({
-    label: item.windows.length > 0 ? "New window" : "Open",
+    label: item.windows.length > 0 ? t("menu.newWindow") : t("menu.open"),
     run: () => ipc.launch(item.target, item.args),
   });
   actions.push({
-    label: "Run as administrator",
+    label: t("menu.runAsAdmin"),
     run: () => ipc.launchAsAdmin(item.target, item.args),
   });
   actions.push({
-    label: "Open file location",
+    label: t("menu.openLocation"),
     run: () => ipc.openFileLocation(item.target),
   });
 
   if (item.pinned) {
     actions.push({
-      label: "Unpin from Dock",
+      label: t("menu.unpin"),
       separatorAbove: true,
       run: () => ipc.unpinItem(item.id),
     });
@@ -114,14 +115,14 @@ function buildActions(item: DockItemView, settings: Settings): Action[] {
       actions.push({
         label:
           settings.pinned[idx - 1].kind === "stack"
-            ? "Add to stack on the left"
-            : "Stack with previous item",
+            ? t("menu.addToStack")
+            : t("menu.stackWithPrevious"),
         run: () => stackWithPrevious(settings, item.id),
       });
     }
   } else {
     actions.push({
-      label: "Pin to Dock",
+      label: t("menu.pin"),
       separatorAbove: true,
       run: () =>
         ipc.pinItem(
@@ -139,25 +140,25 @@ function buildActions(item: DockItemView, settings: Settings): Action[] {
   }
 
   actions.push({
-    label: "Dock settings…",
+    label: t("menu.settings"),
     separatorAbove: true,
     run: () => ipc.openSettings(),
   });
 
   if (item.windows.length === 1) {
     actions.push({
-      label: "Minimize",
+      label: t("menu.minimize"),
       separatorAbove: true,
       run: () => ipc.minimizeWindow(item.windows[0].hwnd),
     });
     actions.push({
-      label: "Close window",
+      label: t("menu.closeWindow"),
       danger: true,
       run: () => ipc.closeWindow(item.windows[0].hwnd),
     });
   } else if (item.windows.length > 1) {
     actions.push({
-      label: `Close all (${item.windows.length})`,
+      label: t("menu.closeAll", { count: item.windows.length }),
       danger: true,
       separatorAbove: true,
       run: () => Promise.all(item.windows.map((w) => ipc.closeWindow(w.hwnd))),
@@ -168,6 +169,7 @@ function buildActions(item: DockItemView, settings: Settings): Action[] {
 }
 
 export function ContextMenu({ settings, edge }: ContextMenuProps) {
+  useT();
   const { kind, item: openItem, anchor, close } = useMenu();
   const item = kind === "menu" ? openItem : null;
 
@@ -240,7 +242,7 @@ export function ContextMenu({ settings, edge }: ContextMenuProps) {
                   key={w.hwnd}
                   className="aero-menu-item aero-menu-window"
                   onClick={() => {
-                    ipc.activateWindow(w.hwnd).catch(notify.on("Could not focus that window"));
+                    ipc.activateWindow(w.hwnd).catch(notify.on(t("menu.status.focusFailed")));
                     close();
                   }}
                 >
@@ -260,9 +262,9 @@ export function ContextMenu({ settings, edge }: ContextMenuProps) {
                     close();
                   }}
                 >
-                  {audio.muted ? "Unmute" : "Mute"}
+                  {audio.muted ? t("menu.unmute") : t("menu.mute")}
                   <span className="aero-menu-hint">
-                    {audio.muted ? "muted" : `${audio.volume}%`}
+                    {audio.muted ? t("menu.muted") : `${audio.volume}%`}
                   </span>
                 </button>
               )}
@@ -271,13 +273,13 @@ export function ContextMenu({ settings, edge }: ContextMenuProps) {
                 aria-expanded={showDevices}
                 onClick={() => setShowDevices((v) => !v)}
               >
-                Audio output
-                <span className="aero-menu-hint">{showDevices ? "hide" : "choose"}</span>
+                {t("menu.audioOutput")}
+                <span className="aero-menu-hint">{showDevices ? t("menu.hide") : t("menu.choose")}</span>
               </button>
               {showDevices && (
                 <div className="aero-menu-devices">
                   {devices.length === 0 && (
-                    <div className="aero-menu-note">Looking for outputs…</div>
+                    <div className="aero-menu-note">{t("menu.lookingForOutputs")}</div>
                   )}
                   {devices.map((d) => {
                     const current = chosenDevice(settings, item.audioExe);
@@ -293,24 +295,23 @@ export function ContextMenu({ settings, edge }: ContextMenuProps) {
                             .then((choice) => {
                               if (choice.openedSettings) {
                                 notify.info(
-                                  `Saved. Pick ${d.name} for ${item.name} in the Windows page that just opened.`,
+                                  t("menu.status.outputPickInWindows", { device: d.name, app: item.name }),
                                 );
                               } else {
-                                notify.info(`Saved ${d.name} for ${item.name}.`);
+                                notify.info(t("menu.status.outputSaved", { device: d.name, app: item.name }));
                               }
                             })
-                            .catch(notify.on("Could not set the audio output"));
+                            .catch(notify.on(t("menu.status.outputFailed")));
                           close();
                         }}
                       >
                         <span className="aero-menu-device-name">{d.name}</span>
-                        {d.isDefault && <span className="aero-menu-hint">system</span>}
+                        {d.isDefault && <span className="aero-menu-hint">{t("menu.systemDefault")}</span>}
                       </button>
                     );
                   })}
                   <div className="aero-menu-note">
-                    Windows performs the routing itself, so the last step happens
-                    on its own settings page.
+                    {t("menu.outputNote")}
                   </div>
                 </div>
               )}
@@ -325,7 +326,7 @@ export function ContextMenu({ settings, edge }: ContextMenuProps) {
                 data-danger={action.danger}
                 onClick={() => {
                   Promise.resolve(action.run()).catch(
-                    notify.on(`"${action.label}" failed`),
+                    notify.on(t("menu.status.actionFailed", { action: action.label })),
                   );
                   close();
                 }}

@@ -78,6 +78,39 @@ These aren't style preferences; they're what keeps the app feeling right.
 - **No new runtime dependencies without a reason.** The bundle is small and
   should stay that way.
 
+## Translating Aero Dock
+
+Every piece of text the app shows lives in one file,
+[`src/i18n/en.ts`](src/i18n/en.ts). You do not need to know any code to
+translate it.
+
+1. Copy `src/i18n/en.ts` to a file named after your language's code, for
+   example `src/i18n/uk.ts` for Ukrainian.
+2. In the copy, rename `en` on the `export const en = {` line to your code
+   (`export const uk = {`), and translate the text on the right of each line.
+   Leave the keys on the left exactly as they are.
+3. Keep anything in braces untouched. In `"Added the {name}."` the `{name}`
+   is filled in by the app, so only the words around it change.
+4. Keys ending in `.one`, `.few`, `.many` and `.other` are the forms of one
+   message for different counts. Fill in the forms your language uses;
+   English only needs `one` and `other`, Ukrainian needs all four.
+5. Add your language to the `LANGUAGES` list in
+   [`src/i18n/index.ts`](src/i18n/index.ts), with its name written in the
+   language itself:
+
+   ```ts
+   import { uk } from "./uk";
+
+   export const LANGUAGES: Language[] = [
+     { code: "en", name: "English", catalog: en },
+     { code: "uk", name: "Українська", catalog: uk },
+   ];
+   ```
+
+A translation does not have to be complete. Anything left out shows in
+English, so you can send a partial one and finish it later. Open a pull
+request, or attach the file to an issue if you would rather not use git.
+
 ## Reporting bugs
 
 Open an issue with your Windows build (`winver`), your Aero Dock version

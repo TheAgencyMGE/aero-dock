@@ -95,6 +95,7 @@ pub fn run() {
             commands::apps::resolve_icons,
             commands::apps::launch,
             commands::apps::icon_tints,
+            set_tray_labels,
             commands::apps::launch_as_admin,
             commands::apps::open_file_location,
             commands::apps::resolve_drop,
@@ -167,6 +168,37 @@ pub fn run() {
 
 /// Tray icon: the dock's home base. Left-click toggles dock visibility;
 /// the menu covers show/hide, settings, and quit.
+/// The tray menu's items, kept so the frontend can relabel them in the
+/// interface language. Order: toggle, settings, support, quit.
+struct TrayItems(parking_lot::Mutex<Option<[tauri::menu::MenuItem<tauri::Wry>; 4]>>);
+
+#[derive(serde::Deserialize)]
+struct TrayLabels {
+    toggle: String,
+    settings: String,
+    support: String,
+    quit: String,
+}
+
+/// Relabel the tray menu. The text comes from the same catalog as the rest
+/// of the interface, so a translation only ever has to be made in one place.
+#[tauri::command]
+fn set_tray_labels(app: tauri::AppHandle, labels: TrayLabels) -> crate::core::AeroResult<()> {
+    let Some(items) = app.try_state::<TrayItems>() else {
+        return Ok(());
+    };
+    if let Some(items) = items.0.lock().as_ref() {
+        let texts = [&labels.toggle, &labels.settings, &labels.support, &labels.quit];
+        for (item, text) in items.iter().zip(texts) {
+            // a translation that left a label blank keeps the old one
+            if !text.trim().is_empty() {
+                item.set_text(text)?;
+            }
+        }
+    }
+    Ok(())
+}
+
 /// Where the support link points. Kept in step with `KOFI_URL` in
 /// `src/links.ts`, which is what the windows themselves use.
 const KOFI_URL: &str = "https://ko-fi.com/theagencymge";
@@ -181,6 +213,12 @@ fn setup_tray(app: &tauri::App) -> tauri::Result<()> {
     let quit = MenuItem::with_id(app, "quit", "Quit Aero Dock", true, None::<&str>)?;
     let separator = PredefinedMenuItem::separator(app)?;
     let menu = Menu::with_items(app, &[&toggle, &settings, &support, &separator, &quit])?;
+    app.manage(TrayItems(parking_lot::Mutex::new(Some([
+        toggle.clone(),
+        settings.clone(),
+        support.clone(),
+        quit.clone(),
+    ]))));
 
     fn toggle_dock(app: &tauri::AppHandle) {
         // a deliberate show or hide outranks the fullscreen watcher

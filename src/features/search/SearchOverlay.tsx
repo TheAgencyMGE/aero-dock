@@ -11,6 +11,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { create } from "zustand";
 import { springs } from "../../engine/animation/springs";
 import { ipc } from "../../ipc/commands";
+import { t, useT } from "../../i18n";
 import type { AppEntry, DockEdge, RecentFile } from "../../ipc/types";
 import { bloomOffset, edgePanelStyle } from "../dock/menuStore";
 import { useDockIcons } from "../../state/dockStore";
@@ -57,7 +58,7 @@ function filterResults(query: string, apps: AppEntry[], recent: RecentFile[]): R
   if (q) {
     for (const a of apps) {
       if (a.name.toLowerCase().includes(q)) {
-        rows.push({ kind: "app", name: a.name, detail: "Application", path: a.targetPath, args: a.args });
+        rows.push({ kind: "app", name: a.name, detail: t("search.application"), path: a.targetPath, args: a.args });
         if (rows.length >= MAX_RESULTS) return rows;
       }
     }
@@ -77,6 +78,7 @@ function filterResults(query: string, apps: AppEntry[], recent: RecentFile[]): R
 }
 
 export function SearchOverlay({ edge }: { edge: DockEdge }) {
+  useT();
   const { open, setOpen } = useSearch();
   const { iconUrls, resolveIcons } = useDockIcons();
   const [query, setQuery] = useState("");
@@ -125,7 +127,7 @@ export function SearchOverlay({ edge }: { edge: DockEdge }) {
 
   const launch = useCallback(
     (row: ResultRow) => {
-      ipc.launch(row.path, row.args).catch(notify.on(`Could not open ${row.name}`));
+      ipc.launch(row.path, row.args).catch(notify.on(t("common.openFailed", { name: row.name })));
       setOpen(false);
     },
     [setOpen],
@@ -189,7 +191,7 @@ export function SearchOverlay({ edge }: { edge: DockEdge }) {
           <input
             ref={inputRef}
             className="search-input"
-            placeholder="Search apps and recent files…"
+            placeholder={t("search.placeholder")}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={onKeyDown}
@@ -200,14 +202,14 @@ export function SearchOverlay({ edge }: { edge: DockEdge }) {
               <div className="search-empty" data-tone={failed ? "error" : undefined}>
                 {loading ? (
                   <>
-                    <span className="flyout-spinner" aria-hidden /> Looking through your apps…
+                    <span className="flyout-spinner" aria-hidden /> {t("search.loading")}
                   </>
                 ) : failed ? (
-                  "Could not read your installed apps"
+                  t("search.failed")
                 ) : query ? (
-                  `No matches for "${query}"`
+                  t("search.none", { query })
                 ) : (
-                  "Start typing to find an app"
+                  t("search.empty")
                 )}
               </div>
             )}

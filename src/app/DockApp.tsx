@@ -11,6 +11,7 @@ import { EffectsLayer } from "../engine/effects/EffectsLayer";
 import { applyAppearance } from "../engine/themes/applyTheme";
 import { notify } from "../features/feedback/toastStore";
 import { ipc } from "../ipc/commands";
+import { t, useI18n } from "../i18n";
 import { useAppAudio } from "../state/audioStore";
 import { buildDockItems, useDockIcons, type DockItemView } from "../state/dockStore";
 import { useFileDrag } from "../state/dragStore";
@@ -19,6 +20,20 @@ import { useSettings } from "../state/settingsStore";
 import { useState } from "react";
 
 export function DockApp() {
+  // The tray menu is native, so it is relabelled from here, once per
+  // language change, using the same catalog as everything else.
+  const lang = useI18n((s) => s.lang);
+  useEffect(() => {
+    ipc
+      .setTrayLabels({
+        toggle: t("tray.toggle"),
+        settings: t("tray.settings"),
+        support: t("tray.support"),
+        quit: t("tray.quit"),
+      })
+      .catch((e) => console.warn("tray labels not applied", e));
+  }, [lang]);
+
   const { settings, hydrate } = useSettings();
   const { windows, focused, hydrate: hydrateRunning } = useRunning();
   const { iconUrls, resolveIcons } = useDockIcons();
@@ -56,7 +71,7 @@ export function DockApp() {
           if (cancelled || !report) return;
           // the new settings arrive on their own through
           // `settings://changed`; this only says what happened
-          notify.info(`Switched to ${report.modeName}`);
+          notify.info(t("modes.status.switched", { name: report.modeName }));
         })
         .catch((e) => console.warn("auto mode switch failed", e));
     }, 400);
@@ -99,7 +114,7 @@ export function DockApp() {
             children: [],
           });
         } catch (e) {
-          notify.error(`Could not pin ${path.split("\\").pop()}`, e);
+          notify.error(t("dock.pinFailed", { name: path.split("\\").pop() ?? path }), e);
         }
       }
     });
@@ -157,18 +172,18 @@ export function DockApp() {
 
   const activate = (item: DockItemView) => {
     if (item.windows.length === 0) {
-      ipc.launch(item.target, item.args).catch(notify.on(`Could not open ${item.name}`));
+      ipc.launch(item.target, item.args).catch(notify.on(t("common.openFailed", { name: item.name })));
       return;
     }
     // running: focus it; if already focused, cycle windows (or minimize a single one)
     const focusedIdx = item.windows.findIndex((w) => w.hwnd === focused);
     if (focusedIdx === -1) {
-      ipc.activateWindow(item.windows[0].hwnd).catch(notify.on("Could not focus that window"));
+      ipc.activateWindow(item.windows[0].hwnd).catch(notify.on(t("menu.status.focusFailed")));
     } else if (item.windows.length === 1) {
-      ipc.minimizeWindow(item.windows[0].hwnd).catch(notify.on("Could not minimize that window"));
+      ipc.minimizeWindow(item.windows[0].hwnd).catch(notify.on(t("dock.minimizeFailed")));
     } else {
       const next = item.windows[(focusedIdx + 1) % item.windows.length];
-      ipc.activateWindow(next.hwnd).catch(notify.on("Could not focus that window"));
+      ipc.activateWindow(next.hwnd).catch(notify.on(t("menu.status.focusFailed")));
     }
   };
 

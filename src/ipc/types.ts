@@ -215,6 +215,8 @@ export interface Settings {
   onboardingComplete: boolean;
   modes: ModesSettings;
   widgets: WidgetsSettings;
+  /** Interface language code ("en", "uk", …) or "system" to follow Windows. */
+  language: string;
 }
 
 export interface AppEntry {

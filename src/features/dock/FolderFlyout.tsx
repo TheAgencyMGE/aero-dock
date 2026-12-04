@@ -7,6 +7,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useState } from "react";
 import { springs } from "../../engine/animation/springs";
 import { ipc } from "../../ipc/commands";
+import { t, useT } from "../../i18n";
 import { notify } from "../feedback/toastStore";
 import type { Settings } from "../../ipc/types";
 import { useDockIcons } from "../../state/dockStore";
@@ -27,6 +28,7 @@ interface FolderFlyoutProps {
 }
 
 export function FolderFlyout({ edge }: FolderFlyoutProps) {
+  useT();
   const { kind, item, anchor, close } = useMenu();
   const { iconUrls, resolveIcons } = useDockIcons();
   const [entries, setEntries] = useState<FolderItem[] | null>(null);
@@ -102,7 +104,7 @@ export function FolderFlyout({ edge }: FolderFlyoutProps) {
             <button
               className="folder-flyout-open"
               onClick={() => {
-                ipc.launch(item.target).catch(notify.on(`Could not open ${item.name}`));
+                ipc.launch(item.target).catch(notify.on(t("common.openFailed", { name: item.name })));
                 close();
               }}
             >
@@ -113,12 +115,12 @@ export function FolderFlyout({ edge }: FolderFlyoutProps) {
             {entries === null && (
               <span className="folder-flyout-empty">
                 <span className="flyout-spinner" aria-hidden />
-                Reading folder…
+                {t("folder.loading")}
               </span>
             )}
             {entries?.length === 0 && (
               <span className="folder-flyout-empty" data-tone={failed ? "error" : undefined}>
-                {failed ? "This folder could not be read" : "Nothing in this folder"}
+                {failed ? t("folder.failed") : t("folder.empty")}
               </span>
             )}
             {entries?.map((entry, i) => (
@@ -129,7 +131,7 @@ export function FolderFlyout({ edge }: FolderFlyoutProps) {
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 transition={{ ...springs.bloom, delay: Math.min(i * 0.022, 0.35) }}
                 onClick={() => {
-                  ipc.launch(entry.path).catch(notify.on(`Could not open ${entry.name}`));
+                  ipc.launch(entry.path).catch(notify.on(t("common.openFailed", { name: entry.name })));
                   close();
                 }}
                 title={entry.name}

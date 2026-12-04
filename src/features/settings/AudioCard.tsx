@@ -8,6 +8,7 @@
 
 import { useEffect } from "react";
 import { ipc } from "../../ipc/commands";
+import { t, tp, useT } from "../../i18n";
 import type { Settings } from "../../ipc/types";
 import { useAppAudio } from "../../state/audioStore";
 import { AeroSlider } from "./controls";
@@ -18,6 +19,7 @@ interface Props {
 }
 
 export function AudioCard({ settings, onStatus }: Props) {
+  useT();
   const levels = useAppAudio((a) => a.levels);
   const refresh = useAppAudio((a) => a.refresh);
   const setLevel = useAppAudio((a) => a.setLevel);
@@ -32,17 +34,16 @@ export function AudioCard({ settings, onStatus }: Props) {
 
   return (
     <section className="settings-card glass">
-      <h2>App volume</h2>
+      <h2>{t("audio.title")}</h2>
       <p className="settings-note">
-        Scroll an app on the dock to change its volume, or middle-click to
-        mute it. Right-click an icon to pick an output.
+        {t("audio.howTo")}
       </p>
 
       {apps.length === 0 ? (
         <p className="settings-note">
-          Nothing is playing audio right now.{" "}
+          {t("audio.nothing")}{" "}
           <button className="aero-button-link" onClick={() => void refresh()}>
-            Check again
+            {t("audio.checkAgain")}
           </button>
         </p>
       ) : (
@@ -55,19 +56,19 @@ export function AudioCard({ settings, onStatus }: Props) {
                 min={0}
                 max={100}
                 step={1}
-                format={(v) => (app.muted ? "muted" : `${Math.round(v)}%`)}
+                format={(v) => (app.muted ? t("menu.muted") : `${Math.round(v)}%`)}
                 onChange={(v) => void setLevel(app.exe, Math.round(v))}
               />
               <button
                 className="aero-button"
                 onClick={() => void toggleMute(app.exe)}
               >
-                {app.muted ? "Unmute" : "Mute"}
+                {app.muted ? t("menu.unmute") : t("menu.mute")}
               </button>
             </div>
           ))}
           <button className="aero-button" onClick={() => void refresh()}>
-            Refresh
+            {t("audio.refresh")}
           </button>
         </>
       )}
@@ -75,26 +76,24 @@ export function AudioCard({ settings, onStatus }: Props) {
       {activeMode && (
         <p className="settings-note">
           {activeMode.audio.length === 0
-            ? `${activeMode.name} has not remembered any volumes yet. Changing one stores it here.`
-            : `${activeMode.name} remembers ${activeMode.audio.length} app volume${
-                activeMode.audio.length === 1 ? "" : "s"
-              } and puts them back when you switch to it.`}
+            ? t("audio.modeNone", { mode: activeMode.name })
+            : tp("audio.modeRemembers", activeMode.audio.length, { mode: activeMode.name })}
         </p>
       )}
 
       {!settings.modes.enabled && (
         <p className="settings-note">
-          Turn on Modes to have these volumes restored automatically.{" "}
+          {t("audio.modesHint")}{" "}
           <button
             className="aero-button-link"
             onClick={() =>
               ipc
                 .enableModes(true)
-                .then(() => onStatus("ok", "Modes are on."))
-                .catch((e) => onStatus("error", `Could not turn on modes: ${e}`))
+                .then(() => onStatus("ok", t("audio.modesOn")))
+                .catch((e) => onStatus("error", t("audio.modesFailed", { error: String(e) })))
             }
           >
-            Turn on Modes
+            {t("audio.turnOnModes")}
           </button>
         </p>
       )}

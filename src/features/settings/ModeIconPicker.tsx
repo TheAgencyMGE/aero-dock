@@ -8,6 +8,7 @@
  */
 
 import { useState } from "react";
+import { useT, type MessageKey } from "../../i18n";
 
 /** Emoji render as pictures; a letter has to be drawn as type. */
 export function isPictorial(glyph: string): boolean {
@@ -23,38 +24,38 @@ export function resolveGlyph(name: string, glyph: string): string {
 
 /** Ordered by theme so related icons sit together in the wrapped grid. */
 const PRESETS: { glyph: string; label: string }[] = [
-  { glyph: "💼", label: "Briefcase" },
-  { glyph: "📊", label: "Chart" },
-  { glyph: "📝", label: "Notes" },
-  { glyph: "🗂️", label: "Files" },
-  { glyph: "📅", label: "Calendar" },
-  { glyph: "🏢", label: "Office" },
-  { glyph: "✉️", label: "Mail" },
-  { glyph: "🎯", label: "Focus" },
-  { glyph: "💻", label: "Code" },
-  { glyph: "🛠️", label: "Tools" },
-  { glyph: "🧩", label: "Pieces" },
-  { glyph: "⚙️", label: "Settings" },
-  { glyph: "🎨", label: "Design" },
-  { glyph: "✏️", label: "Draw" },
-  { glyph: "🧪", label: "Experiment" },
-  { glyph: "🚀", label: "Launch" },
-  { glyph: "🎮", label: "Games" },
-  { glyph: "🕹️", label: "Arcade" },
-  { glyph: "🎧", label: "Headphones" },
-  { glyph: "🎵", label: "Music" },
-  { glyph: "🎬", label: "Film" },
-  { glyph: "📷", label: "Photos" },
-  { glyph: "📺", label: "Watching" },
-  { glyph: "🎲", label: "Dice" },
-  { glyph: "🫧", label: "Bubbles" },
-  { glyph: "🌊", label: "Water" },
-  { glyph: "🌿", label: "Leaf" },
-  { glyph: "☀️", label: "Day" },
-  { glyph: "🌙", label: "Night" },
-  { glyph: "⚡", label: "Fast" },
-  { glyph: "⭐", label: "Star" },
-  { glyph: "🏠", label: "Home" },
+  { glyph: "💼", label: "icons.briefcase" },
+  { glyph: "📊", label: "icons.chart" },
+  { glyph: "📝", label: "icons.notes" },
+  { glyph: "🗂️", label: "icons.files" },
+  { glyph: "📅", label: "icons.calendar" },
+  { glyph: "🏢", label: "icons.office" },
+  { glyph: "✉️", label: "icons.mail" },
+  { glyph: "🎯", label: "icons.focus" },
+  { glyph: "💻", label: "icons.code" },
+  { glyph: "🛠️", label: "icons.tools" },
+  { glyph: "🧩", label: "icons.pieces" },
+  { glyph: "⚙️", label: "icons.settings" },
+  { glyph: "🎨", label: "icons.design" },
+  { glyph: "✏️", label: "icons.draw" },
+  { glyph: "🧪", label: "icons.experiment" },
+  { glyph: "🚀", label: "icons.launch" },
+  { glyph: "🎮", label: "icons.games" },
+  { glyph: "🕹️", label: "icons.arcade" },
+  { glyph: "🎧", label: "icons.headphones" },
+  { glyph: "🎵", label: "icons.music" },
+  { glyph: "🎬", label: "icons.film" },
+  { glyph: "📷", label: "icons.photos" },
+  { glyph: "📺", label: "icons.watching" },
+  { glyph: "🎲", label: "icons.dice" },
+  { glyph: "🫧", label: "icons.bubbles" },
+  { glyph: "🌊", label: "icons.water" },
+  { glyph: "🌿", label: "icons.leaf" },
+  { glyph: "☀️", label: "icons.day" },
+  { glyph: "🌙", label: "icons.night" },
+  { glyph: "⚡", label: "icons.fast" },
+  { glyph: "⭐", label: "icons.star" },
+  { glyph: "🏠", label: "icons.home" },
 ];
 
 interface Props {
@@ -65,6 +66,7 @@ interface Props {
 }
 
 export function ModeIconPicker({ name, glyph, onChange }: Props) {
+  const t = useT();
   const [custom, setCustom] = useState("");
   const chosen = glyph.trim();
   const letter = resolveGlyph(name, "");
@@ -77,8 +79,8 @@ export function ModeIconPicker({ name, glyph, onChange }: Props) {
           type="button"
           className="icon-picker-option"
           data-active={!chosen}
-          title={`Use the letter ${letter}`}
-          aria-label={`Use the letter ${letter}`}
+          title={t("icons.useLetter", { letter })}
+          aria-label={t("icons.useLetter", { letter })}
           onClick={() => onChange("")}
         >
           {letter}
@@ -90,8 +92,8 @@ export function ModeIconPicker({ name, glyph, onChange }: Props) {
             className="icon-picker-option"
             data-emoji="true"
             data-active={chosen === preset.glyph}
-            title={preset.label}
-            aria-label={preset.label}
+            title={t(preset.label as MessageKey)}
+            aria-label={t(preset.label as MessageKey)}
             onClick={() => onChange(preset.glyph)}
           >
             {preset.glyph}
@@ -104,8 +106,8 @@ export function ModeIconPicker({ name, glyph, onChange }: Props) {
           className="ctl-text ctl-text-short"
           value={custom}
           maxLength={4}
-          placeholder="Other"
-          aria-label="Custom icon"
+          placeholder={t("icons.other")}
+          aria-label={t("icons.custom")}
           onChange={(e) => setCustom(e.target.value)}
           onKeyDown={(e) => {
             if (e.key !== "Enter" || !custom.trim()) return;

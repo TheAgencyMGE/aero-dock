@@ -9,6 +9,7 @@ import { AnimatePresence, motion, Reorder, useMotionValue } from "motion/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { springs } from "../../engine/animation/springs";
 import { ipc } from "../../ipc/commands";
+import { t, useT } from "../../i18n";
 import { Toasts } from "../feedback/Toasts";
 import { notify, useToasts } from "../feedback/toastStore";
 import type { Settings } from "../../ipc/types";
@@ -54,6 +55,7 @@ interface DockBarProps {
 }
 
 export function DockBar({ settings, items, onLaunch }: DockBarProps) {
+  useT();
   const { edge, iconSize, magnification, magnificationScale } = settings.dock;
   const vertical = edge === "left" || edge === "right";
   const mouseAxis = useMotionValue(Infinity);
@@ -322,7 +324,7 @@ export function DockBar({ settings, items, onLaunch }: DockBarProps) {
                 mouseAxis.set(Infinity);
               }}
               onDragEnd={() => {
-                ipc.reorderPinned(order).catch(notify.on("Could not save the new order"));
+                ipc.reorderPinned(order).catch(notify.on(t("dock.reorderFailed")));
                 setDragging(false);
                 // let the trailing click event pass before re-enabling launch
                 setTimeout(() => {
@@ -347,7 +349,7 @@ export function DockBar({ settings, items, onLaunch }: DockBarProps) {
         />
         {settings.dock.showSettingsButton && (
           <SettingsButton
-            onClick={() => ipc.openSettings().catch(notify.on("Could not open settings"))}
+            onClick={() => ipc.openSettings().catch(notify.on(t("switcher.settingsFailed")))}
           />
         )}
       </motion.div>
