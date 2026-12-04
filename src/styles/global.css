@@ -181,3 +181,89 @@ button {
     transform: rotate(360deg);
   }
 }
+
+/* ---- Windows 7 glass light --------------------------------------------
+
+   Two things Windows 7 glass had that a blur and a tint alone do not.
+
+   The streaks: soft diagonal bands of light, drawn as one texture across
+   the whole screen and shown through every pane of glass. They are fixed
+   to the screen (see useScreenAnchor), so they line up from the dock to a
+   widget and stay put while a widget is dragged under them. The texture is
+   drawn here from gradients rather than taken from any Windows theme.
+
+   The afterglow: a second colour rising from the bottom of the glass,
+   under the main tint. It is what gave Windows 7 glass its two-tone depth.
+
+   Both are still images on their own layer, so they cost nothing per frame. */
+
+.glass-light {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.glass-light::before,
+.glass-light::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.glass-light::before {
+  /* Two bands of streaks at slightly different angles and tile sizes, so
+     the pattern never visibly repeats across a screen. Offset by where the
+     layer sits on screen, which is what pins the light to the screen. */
+  background-image:
+    linear-gradient(
+      116deg,
+      transparent 0% 16%,
+      rgba(255, 255, 255, 0.42) 19%,
+      rgba(255, 255, 255, 0.1) 23%,
+      transparent 27% 40%,
+      rgba(255, 255, 255, 0.28) 42%,
+      transparent 46% 57%,
+      rgba(255, 255, 255, 0.48) 60%,
+      rgba(255, 255, 255, 0.12) 65%,
+      transparent 69% 81%,
+      rgba(255, 255, 255, 0.24) 84%,
+      transparent 88%
+    ),
+    linear-gradient(
+      124deg,
+      transparent 0% 30%,
+      rgba(255, 255, 255, 0.18) 33%,
+      transparent 37% 70%,
+      rgba(255, 255, 255, 0.28) 72%,
+      transparent 76%
+    );
+  background-size: 1500px 950px, 1100px 1300px;
+  background-repeat: repeat;
+  background-position:
+    calc(-1 * var(--sx, 0px)) calc(-1 * var(--sy, 0px)),
+    calc(-1 * var(--sx, 0px) - 340px) calc(-1 * var(--sy, 0px) - 120px);
+  opacity: var(--glass-streaks, 0.6);
+}
+
+.glass-light::after {
+  background: radial-gradient(
+    ellipse 85% 75% at 50% 118%,
+    rgba(var(--glass-afterglow), calc(0.5 * var(--afterglow, 0.5))) 0%,
+    rgba(var(--glass-afterglow), calc(0.16 * var(--afterglow, 0.5))) 45%,
+    transparent 72%
+  );
+}
+
+/* Liquid is a thin lens, not a reflective pane: the streaks become a hint
+   and the afterglow gentler, or it reads as Aero again. */
+[data-surface="liquid"] .glass-light::before {
+  opacity: calc(0.4 * var(--glass-streaks, 0.6));
+}
+
+[data-surface="liquid"] .glass-light::after {
+  opacity: 0.6;
+}

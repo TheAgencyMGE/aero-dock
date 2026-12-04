@@ -68,5 +68,7 @@ export function applyAppearance(
   root.setProperty("--glass-intensity", String(a.glassIntensity));
   root.setProperty("--bloom-amount", String(a.bloomAmount));
   root.setProperty("--reflection-strength", String(a.reflectionStrength));
+  root.setProperty("--glass-streaks", String(a.glassStreaks ?? 0.6));
+  root.setProperty("--afterglow", String(a.afterglow ?? 0.5));
   root.setProperty("--anim-speed", String(a.animationSpeed));
 }

@@ -93,7 +93,7 @@
    knowing what is behind it. */
 .aero-widget-body,
 .aero-widget-body * {
-  text-shadow: 0 1px 3px rgba(5, 30, 56, 0.55);
+  text-shadow: var(--glow-on-dark);
 }
 
 .aero-widget-resize {

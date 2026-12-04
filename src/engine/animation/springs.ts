@@ -17,6 +17,10 @@ export const springs = {
   reorder: { type: "spring", stiffness: 520, damping: 38, mass: 0.4 } as const,
   /** Panels/menus blooming open. */
   bloom: { type: "spring", stiffness: 240, damping: 22, mass: 0.7 } as const,
+  /** The window preview flyout. Its thumbnails are drawn by Windows and
+   * can only be placed once the panel has stopped moving, so this one is
+   * critically damped and quick: no overshoot to wait out. */
+  preview: { type: "spring", stiffness: 520, damping: 46, mass: 0.6 } as const,
   /** Dock slide for auto-hide. */
   slide: { type: "spring", stiffness: 210, damping: 26, mass: 0.8 } as const,
 } as const;

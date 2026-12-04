@@ -1,6 +1,8 @@
 pub mod appaudio;
+pub mod appbar;
 pub mod apps;
 pub mod dock_window;
+pub mod fullscreen;
 pub mod icons;
 pub mod memory;
 pub mod media;

@@ -17,6 +17,7 @@
 
 import { useCallback, useMemo, useRef } from "react";
 import { glassBackdrop } from "../../engine/glass/displacement";
+import { useScreenAnchor } from "../../engine/glass/useScreenAnchor";
 import { ipc } from "../../ipc/commands";
 import type { WidgetInstance } from "../../ipc/types";
 import { definitionFor } from "./registry";
@@ -141,6 +142,11 @@ export function WidgetFrame({ widget, allowNetwork, onGeometry, onDragState, edi
     [widget.id, widget.x, widget.y, widget.width, widget.height, onDragState],
   );
 
+  // Pinned to the screen: dragging a widget slides it under the light
+  // instead of carrying the light along, which is how Windows 7 glass moved.
+  const lightRef = useRef<HTMLSpanElement>(null);
+  useScreenAnchor(lightRef, [widget.x, widget.y, widget.width, widget.height]);
+
   const Body = def?.component;
 
   return (
@@ -173,6 +179,7 @@ export function WidgetFrame({ widget, allowNetwork, onGeometry, onDragState, edi
       )}
 
       <div className="aero-widget-glass glass" style={backdrop ? { backdropFilter: backdrop } : undefined}>
+        <span className="glass-light" ref={lightRef} aria-hidden />
         <div className="aero-widget-body">
           {Body ? <Body widget={widget} allowNetwork={allowNetwork} /> : null}
         </div>

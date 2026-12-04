@@ -52,6 +52,8 @@ pub fn run() {
 
             #[cfg(windows)]
             platform::windows::running::start(handle.clone());
+            #[cfg(windows)]
+            platform::windows::fullscreen::start(handle.clone());
             commands::system_cmd::start_poller(handle.clone());
             setup_tray(app)?;
 
@@ -92,6 +94,7 @@ pub fn run() {
             commands::apps::list_apps,
             commands::apps::resolve_icons,
             commands::apps::launch,
+            commands::apps::icon_tints,
             commands::apps::launch_as_admin,
             commands::apps::open_file_location,
             commands::apps::resolve_drop,
@@ -156,6 +159,8 @@ pub fn run() {
                 // always restore, not only when the pref is on: the user may
                 // have toggled it off mid-session without the bar coming back
                 platform::windows::taskbar::restore_taskbar();
+                // and hand back any screen space the dock reserved
+                platform::windows::appbar::release();
             }
         });
 }
@@ -178,6 +183,8 @@ fn setup_tray(app: &tauri::App) -> tauri::Result<()> {
     let menu = Menu::with_items(app, &[&toggle, &settings, &support, &separator, &quit])?;
 
     fn toggle_dock(app: &tauri::AppHandle) {
+        // a deliberate show or hide outranks the fullscreen watcher
+        platform::windows::fullscreen::forget_hidden();
         if let Some(w) = app.get_webview_window("dock") {
             match w.is_visible() {
                 Ok(true) => {

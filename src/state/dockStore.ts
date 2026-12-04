@@ -35,6 +35,9 @@ export interface DockItemView {
 interface IconState {
   /** target path -> asset:// URL of the cached PNG */
   iconUrls: Record<string, string>;
+  /** target path -> "r, g, b" the icon glows when pointed at. Absent for
+   *  icons with no real colour, which use the theme's glow instead. */
+  iconTints: Record<string, string>;
   /** targets currently being resolved (dedupes in-flight work) */
   pendingIcons: Set<string>;
   resolveIcons: (targets: string[]) => Promise<void>;
@@ -42,6 +45,7 @@ interface IconState {
 
 export const useDockIcons = create<IconState>((set, get) => ({
   iconUrls: {},
+  iconTints: {},
   pendingIcons: new Set(),
 
   resolveIcons: async (targets) => {
@@ -57,6 +61,15 @@ export const useDockIcons = create<IconState>((set, get) => ({
         urls[target] = convertFileSrc(path);
       }
       set((s) => ({ iconUrls: { ...s.iconUrls, ...urls } }));
+      // Colours come second and are purely cosmetic, so a failure here
+      // just leaves the theme glow in place.
+      const byPath = await ipc.iconTints(Object.values(resolved)).catch(() => ({}));
+      const tints: Record<string, string> = {};
+      for (const [target, path] of Object.entries(resolved)) {
+        const t = (byPath as Record<string, string>)[path];
+        if (t) tints[target] = t;
+      }
+      if (Object.keys(tints).length) set((s) => ({ iconTints: { ...s.iconTints, ...tints } }));
     } catch (e) {
       // a missing icon is cosmetic (the initial-letter glyph stands in);
       // never let it reject into the caller's render effect

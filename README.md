@@ -189,8 +189,9 @@ reporting, no update check, no account.
 
 The one exception is the weather widget, and it takes two deliberate steps
 to get there: adding the widget, and allowing it in Settings, then Widgets.
-It then asks Open-Meteo for conditions at the coordinates you typed in and
-sends nothing else, with no account and no key. Leave it alone and nothing
+It then asks Open-Meteo for conditions at the coordinates you set, and if
+you use place search, sends the name you type to Open-Meteo's place lookup.
+Nothing else is sent, with no account and no key. Leave it alone and nothing
 in the app ever reaches the network.
 
 The one outbound action is opening a URL in your browser, and only when you

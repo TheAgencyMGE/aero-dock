@@ -113,6 +113,15 @@
   box-shadow: 0 0 10px 2px rgba(122, 208, 58, 0.95);
 }
 
+/* Asked for attention and not looked at yet: amber, the colour a Windows
+   taskbar button flashes, until the app comes to the front. */
+.dock-indicator[data-attention="true"] {
+  width: 7px;
+  height: 7px;
+  background: radial-gradient(circle at 35% 30%, #fff6dc, #ffb340 55%, #c46a00);
+  box-shadow: 0 0 10px 2px rgba(255, 170, 60, 0.95);
+}
+
 /* ---- icons ---- */
 
 .dock-icon {
@@ -132,6 +141,21 @@
 
 .dock-bar[data-vertical="true"] .dock-icon {
   transform-origin: center center;
+  /* the slot grows along the dock, so the icon sits in the middle of it */
+  justify-content: center;
+}
+
+/* The square the icon lives in. Magnification scales this from the dock
+   edge rather than stretching the slot, so the icon really grows and keeps
+   its proportions. The slot's own width still grows, which is what moves
+   the neighbours aside. */
+.dock-icon-scale {
+  position: relative;
+  display: block;
+  flex: none;
+  width: var(--icon-size);
+  height: var(--icon-size);
+  will-change: transform;
 }
 
 /* idle float: compositor-only transform animation, phase-offset per icon */
@@ -221,20 +245,37 @@
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
 }
 
-/* hover bloom: soft radial light behind the icon */
-.dock-icon::before {
+/* Hover glow, after the Windows 7 taskbar: the light takes the icon's own
+   colour and sits under the pointer, sliding across as it moves. It lives
+   on the scaling layer so it grows with a magnified icon. Icons with no
+   real colour of their own keep the theme's glow. */
+.dock-icon-scale::before {
   content: "";
   position: absolute;
   inset: -30%;
   border-radius: 50%;
-  background: radial-gradient(circle, var(--bloom-color) 0%, var(--bloom-soft) 40%, transparent 70%);
+  background: radial-gradient(
+    circle at var(--hot-at, 50%) 62%,
+    var(--bloom-color) 0%,
+    var(--bloom-soft) 40%,
+    transparent 70%
+  );
   opacity: 0;
   transition: opacity calc(0.35s / var(--anim-speed)) ease;
   pointer-events: none;
   z-index: -1;
 }
 
-.dock-icon:hover::before {
+.dock-icon[data-tinted="true"] .dock-icon-scale::before {
+  background: radial-gradient(
+    circle at var(--hot-at, 50%) 62%,
+    rgba(var(--hot), 0.95) 0%,
+    rgba(var(--hot), 0.4) 38%,
+    transparent 70%
+  );
+}
+
+.dock-icon:hover .dock-icon-scale::before {
   opacity: calc(0.9 * var(--bloom-amount));
 }
 
@@ -244,7 +285,7 @@
    inline transform for the entrance and would drop a CSS one. */
 .dock-label {
   position: absolute;
-  bottom: calc(100% + 14px);
+  bottom: calc(100% + 14px + var(--mag-lift, 0px));
   left: 50%;
   translate: -50% 0;
   max-width: 220px;
@@ -256,7 +297,7 @@
   font-size: 12.5px;
   font-weight: 600;
   color: var(--aero-text-on-glass);
-  text-shadow: 0 1px 4px rgba(10, 45, 80, 0.8);
+  text-shadow: var(--glow-on-dark);
   background: linear-gradient(
     180deg,
     rgba(90, 160, 215, 0.75),
@@ -271,7 +312,7 @@
 
 .dock-label[data-edge="top"] {
   bottom: auto;
-  top: calc(100% + 14px);
+  top: calc(100% + 14px + var(--mag-lift, 0px));
 }
 
 /* vertical docks put the pill beside the icon instead of above it */
@@ -285,11 +326,11 @@
 }
 
 .dock-label[data-edge="left"] {
-  left: calc(100% + 14px);
+  left: calc(100% + 14px + var(--mag-lift, 0px));
 }
 
 .dock-label[data-edge="right"] {
-  right: calc(100% + 14px);
+  right: calc(100% + 14px + var(--mag-lift, 0px));
 }
 
 /* ---- per-app volume ---------------------------------------------- */

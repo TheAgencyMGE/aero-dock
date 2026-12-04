@@ -19,6 +19,118 @@ interface Props {
 
 const DEFAULT_ACCENT = "#2f9de3";
 
+interface Place {
+  name: string;
+  /** Region and country, for telling Springfields apart. */
+  detail: string;
+  latitude: number;
+  longitude: number;
+}
+
+/**
+ * Find a place by name instead of typing coordinates. Uses Open-Meteo's
+ * geocoding service, the same provider the weather itself comes from, with
+ * no account and no key. It sends only what was typed, and only once the
+ * weather permission is on: with it off, nothing here touches the network.
+ */
+function PlaceSearch({
+  allowed,
+  onPick,
+}: {
+  allowed: boolean;
+  onPick: (place: Place) => void;
+}) {
+  const [query, setQuery] = useState("");
+  const [results, setResults] = useState<Place[] | null>(null);
+  const [state, setState] = useState<"idle" | "busy" | "failed">("idle");
+
+  const search = async () => {
+    const q = query.trim();
+    if (!allowed || q.length < 2) return;
+    setState("busy");
+    try {
+      const url =
+        "https://geocoding-api.open-meteo.com/v1/search" +
+        `?name=${encodeURIComponent(q)}&count=6&format=json`;
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`place search responded ${res.status}`);
+      const json = (await res.json()) as {
+        results?: {
+          name: string;
+          latitude: number;
+          longitude: number;
+          admin1?: string;
+          country?: string;
+        }[];
+      };
+      setResults(
+        (json.results ?? []).map((r) => ({
+          name: r.name,
+          detail: [r.admin1, r.country].filter(Boolean).join(", "),
+          latitude: Math.round(r.latitude * 1000) / 1000,
+          longitude: Math.round(r.longitude * 1000) / 1000,
+        })),
+      );
+      setState("idle");
+    } catch {
+      setState("failed");
+    }
+  };
+
+  return (
+    <div className="ctl-row ctl-row-stacked">
+      <span className="ctl-label">Find a place</span>
+      <div className="place-search">
+        <div className="ctl-actions">
+          <input
+            className="ctl-text"
+            value={query}
+            disabled={!allowed}
+            placeholder={allowed ? "City or town" : "Allow the network below first"}
+            aria-label="Place name"
+            onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") void search();
+            }}
+          />
+          <button
+            className="aero-button"
+            disabled={!allowed || query.trim().length < 2 || state === "busy"}
+            onClick={() => void search()}
+          >
+            {state === "busy" ? "Searching…" : "Search"}
+          </button>
+        </div>
+        {state === "failed" && (
+          <p className="settings-note">Could not reach the place search. Try again in a moment.</p>
+        )}
+        {results && results.length === 0 && state === "idle" && (
+          <p className="settings-note">No places matched that.</p>
+        )}
+        {results && results.length > 0 && (
+          <ul className="place-results">
+            {results.map((p) => (
+              <li key={`${p.latitude},${p.longitude}`}>
+                <button
+                  className="place-result"
+                  onClick={() => {
+                    onPick(p);
+                    setResults(null);
+                    setQuery("");
+                  }}
+                >
+                  <strong>{p.name}</strong>
+                  {p.detail && <span>{p.detail}</span>}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function WidgetRow({
   widget,
   allowWeather,
@@ -135,9 +247,23 @@ function WidgetRow({
                 ]}
                 onChange={(v) => void style({ options: { ...opts, celsius: v === "c" } })}
               />
+              <PlaceSearch
+                allowed={allowWeather}
+                onPick={(p) =>
+                  void style({
+                    options: {
+                      ...opts,
+                      latitude: p.latitude,
+                      longitude: p.longitude,
+                      place: p.name,
+                    },
+                  })
+                }
+              />
               <label className="ctl-row">
                 <span className="ctl-label">Place name</span>
                 <input
+                  key={`place-${opts.place ?? ""}`}
                   className="ctl-text"
                   defaultValue={opts.place ?? ""}
                   placeholder="Shown under the temperature"
@@ -148,6 +274,7 @@ function WidgetRow({
                 <span className="ctl-label">Latitude, longitude</span>
                 <div className="ctl-actions">
                   <input
+                    key={`lat-${opts.latitude ?? ""}`}
                     className="ctl-text ctl-text-short"
                     defaultValue={opts.latitude ?? ""}
                     placeholder="51.5"
@@ -162,6 +289,7 @@ function WidgetRow({
                     }
                   />
                   <input
+                    key={`lon-${opts.longitude ?? ""}`}
                     className="ctl-text ctl-text-short"
                     defaultValue={opts.longitude ?? ""}
                     placeholder="-0.13"
@@ -285,7 +413,8 @@ export function WidgetsCard({ settings, onStatus }: Props) {
           <p className="settings-note">
             Weather is the only widget that leaves your machine. With this on
             it asks Open-Meteo for conditions at the coordinates you set, and
-            sends nothing else. There is no account and no key. Everything
+            place search sends the name you type to the same service. Nothing
+            else is sent. There is no account and no key. Everything
             else here runs entirely offline
             {hasWeather ? "." : ", and no weather widget is on the desktop yet."}
           </p>

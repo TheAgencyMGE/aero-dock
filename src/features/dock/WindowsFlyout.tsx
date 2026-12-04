@@ -42,6 +42,12 @@ export function WindowsFlyout({ edge }: WindowsFlyoutProps) {
     if (active && windows.length === 0) close();
   }, [active, windows.length, close]);
 
+  // DWM thumbnails are native and cannot follow a CSS animation. Placing
+  // them while the flyout is still springing in put them at a rect the
+  // flyout had already left, so they appeared offset and then jumped into
+  // place (#14). Nothing is placed until the entrance has finished.
+  const settled = useRef(false);
+
   /** Measure slot rects and hand them to DWM (physical px). */
   const placeThumbnails = useCallback(() => {
     const scale = window.devicePixelRatio;
@@ -71,6 +77,7 @@ export function WindowsFlyout({ edge }: WindowsFlyoutProps) {
   useEffect(() => {
     if (!active) return;
     return () => {
+      settled.current = false;
       slotRefs.current.clear();
       ipc.hideWindowPreviews().catch(() => undefined);
       setTimeout(() => {
@@ -79,9 +86,10 @@ export function WindowsFlyout({ edge }: WindowsFlyoutProps) {
     };
   }, [active]);
 
-  // window set changed while open → re-place
+  // window set changed while open → re-place, but only once the entrance
+  // has settled; the first placement belongs to onAnimationComplete
   useEffect(() => {
-    if (active && windows.length > 0) {
+    if (active && settled.current && windows.length > 0) {
       const t = setTimeout(placeThumbnails, 60);
       return () => clearTimeout(t);
     }
@@ -129,14 +137,15 @@ export function WindowsFlyout({ edge }: WindowsFlyoutProps) {
         <motion.div
           className="windows-flyout glass"
           style={style}
-          initial={{ opacity: 0, scale: 0.84, ...from }}
+          initial={{ opacity: 0, scale: 0.94, ...from }}
           animate={{ opacity: 1, scale: 1, x: 0, y: 0 }}
-          exit={{ opacity: 0, scale: 0.93, transition: { duration: 0.15 } }}
-          transition={springs.bloom}
+          exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.12 } }}
+          transition={springs.preview}
           onAnimationComplete={(definition) => {
             // fires for BOTH enter and exit — only place thumbnails when
             // the ENTRANCE (opacity -> 1) has finished, never on exit
             if ((definition as { opacity?: number })?.opacity === 1) {
+              settled.current = true;
               placeThumbnails();
             }
           }}

@@ -296,3 +296,85 @@ mod tests {
         assert!(result.is_ok(), "exe icon failed: {:?}", result.err());
     }
 }
+
+/// The colour an icon reads as, for the hover glow.
+///
+/// Windows 7 lit a taskbar button with the colour of its icon when you
+/// pointed at it. A plain average would make most icons grey: a white
+/// document with a blue logo averages to pale blue-grey, and the glow would
+/// say nothing about the app. So each pixel counts by how opaque and how
+/// saturated it is, which lets the logo carry the colour, and the result is
+/// brightened to glow rather than shade.
+///
+/// Returns `None` for icons with no real colour (greyscale, or almost
+/// entirely transparent); the dock falls back to the theme's own glow.
+pub fn icon_tint(img: &image::RgbaImage) -> Option<[u8; 3]> {
+    let (mut r, mut g, mut b, mut total) = (0f64, 0f64, 0f64, 0f64);
+    for p in img.pixels() {
+        let [pr, pg, pb, pa] = p.0;
+        if pa < 128 {
+            continue;
+        }
+        let (fr, fg, fb) = (pr as f64 / 255.0, pg as f64 / 255.0, pb as f64 / 255.0);
+        let max = fr.max(fg).max(fb);
+        let min = fr.min(fg).min(fb);
+        if max < 0.2 {
+            continue; // near black contributes no hue
+        }
+        let saturation = (max - min) / max;
+        let weight = (pa as f64 / 255.0) * saturation * saturation;
+        r += fr * weight;
+        g += fg * weight;
+        b += fb * weight;
+        total += weight;
+    }
+    // too little colour to be worth a coloured glow
+    let opaque = img.pixels().filter(|p| p.0[3] >= 128).count().max(1) as f64;
+    if total / opaque < 0.02 {
+        return None;
+    }
+    let (r, g, b) = (r / total, g / total, b / total);
+    // brighten so the strongest channel is at full: a glow, not a shadow
+    let peak = r.max(g).max(b).max(f64::EPSILON);
+    let lift = |c: f64| ((c / peak) * 255.0).round().clamp(0.0, 255.0) as u8;
+    Some([lift(r), lift(g), lift(b)])
+}
+
+#[cfg(test)]
+mod tint_tests {
+    use super::*;
+
+    fn solid(w: u32, h: u32, px: [u8; 4]) -> image::RgbaImage {
+        image::RgbaImage::from_pixel(w, h, image::Rgba(px))
+    }
+
+    #[test]
+    fn a_red_icon_glows_red() {
+        let [r, g, b] = icon_tint(&solid(16, 16, [200, 30, 30, 255])).unwrap();
+        assert_eq!(r, 255);
+        assert!(g < 60 && b < 60);
+    }
+
+    #[test]
+    fn a_grey_icon_has_no_tint() {
+        assert_eq!(icon_tint(&solid(16, 16, [128, 128, 128, 255])), None);
+    }
+
+    #[test]
+    fn a_transparent_icon_has_no_tint() {
+        assert_eq!(icon_tint(&solid(16, 16, [255, 0, 0, 0])), None);
+    }
+
+    #[test]
+    fn a_white_page_with_a_blue_logo_glows_blue() {
+        let mut img = solid(20, 20, [250, 250, 250, 255]);
+        for y in 6..14 {
+            for x in 6..14 {
+                img.put_pixel(x, y, image::Rgba([20, 90, 220, 255]));
+            }
+        }
+        let [r, _, b] = icon_tint(&img).unwrap();
+        assert_eq!(b, 255, "the logo carries the colour, not the white page");
+        assert!(r < 60);
+    }
+}

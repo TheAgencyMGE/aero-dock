@@ -26,6 +26,7 @@ import { FolderFlyout } from "./FolderFlyout";
 import { StackFlyout } from "./StackFlyout";
 import { WindowsFlyout } from "./WindowsFlyout";
 import { anchorFor, useMenu } from "./menuStore";
+import { useScreenAnchor } from "../../engine/glass/useScreenAnchor";
 import "./dock.css";
 
 const GAP = 6;
@@ -238,11 +239,15 @@ export function DockBar({ settings, items, onLaunch }: DockBarProps) {
     [onLaunch, menu],
   );
 
+  // Previews can be switched off entirely (#14). Clicking still focuses or
+  // cycles an app's windows either way; this only stops the hover flyout.
+  const previewsOn = settings.dock.showWindowPreviews !== false;
   const openPreview = useCallback(
     (item: DockItemView, target: HTMLElement) => {
+      if (!previewsOn) return;
       if (!draggingRef.current) menu.open("windows", item, anchorFor(target));
     },
-    [menu],
+    [menu, previewsOn],
   );
 
   const iconProps = {
@@ -256,7 +261,13 @@ export function DockBar({ settings, items, onLaunch }: DockBarProps) {
     onLaunch: launchGuarded,
     onContext: openMenu,
     onHoverPreview: openPreview,
+    attentionBounce: settings.dock.attentionBounce !== false,
   };
+
+  // the Windows 7 light is pinned to the screen, so it lines up with any
+  // widgets on the desktop rather than travelling with the bar
+  const lightRef = useRef<HTMLSpanElement>(null);
+  useScreenAnchor(lightRef, [edge, hidden, windowSize.width, windowSize.height]);
 
   const slideOut = vertical
     ? { x: edge === "left" ? "-118%" : "118%", y: 0 }
@@ -281,6 +292,7 @@ export function DockBar({ settings, items, onLaunch }: DockBarProps) {
         {/* the bar can't clip itself (tooltips float above it), so the
             ambient sweep gets its own clipping layer */}
         <span className="glass-sweep" aria-hidden />
+        <span className="glass-light" ref={lightRef} aria-hidden />
         <ModeSwitcher settings={settings} edge={edge} />
         {settings.dock.showSearchButton && (
           <SearchButton onClick={() => setSearchOpen(!searchOpen)} />

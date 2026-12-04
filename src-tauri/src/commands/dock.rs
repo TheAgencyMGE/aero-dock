@@ -51,14 +51,107 @@ pub fn position_dock(app: &AppHandle) -> AeroResult<()> {
 
     let w = (logical_w * scale).round() as i32;
     let h = (logical_h * scale).round() as i32;
-    let (x, y) = place_on_edge(monitor, settings.dock.edge, w, h, margin);
 
     let window = app
         .get_webview_window("dock")
         .ok_or_else(|| AeroError::other("dock window missing"))?;
+
+    // Reserving space makes the strip come out of the work area, so the
+    // dock is anchored to the strip it was granted rather than the work
+    // area. Anchoring to the work area would move the dock off its own
+    // reservation and leave an empty band where it used to be.
+    let reserve = settings.dock.reserve_space && !settings.dock.auto_hide;
+    let (x, y) = match reserve.then(|| reserved_strip(&window, monitor, settings.dock.edge, settings.dock.icon_size, margin)).flatten() {
+        Some(granted) => {
+            if granted.changed {
+                // The shell shrinks the work area after this returns, and
+                // Windows pulls the dock back inside it, off its own strip.
+                // Put it back once that has happened. The second pass finds
+                // the reservation unchanged, so this cannot loop.
+                let app = app.clone();
+                std::thread::spawn(move || {
+                    std::thread::sleep(std::time::Duration::from_millis(350));
+                    if let Err(e) = position_dock(&app) {
+                        log::warn!("could not settle the dock on its strip: {e}");
+                    }
+                });
+            }
+            place_in_strip(monitor, settings.dock.edge, w, h, margin, granted.strip)
+        }
+        None => {
+            #[cfg(windows)]
+            crate::platform::windows::appbar::release();
+            place_on_edge(monitor, settings.dock.edge, w, h, margin)
+        }
+    };
+
     window.set_size(PhysicalSize::new(w.max(1) as u32, h.max(1) as u32))?;
     window.set_position(PhysicalPosition::new(x, y))?;
     Ok(())
+}
+
+/// Logical padding across the bar, matching PAD_CROSS in DockBar.tsx.
+const BAR_PAD_CROSS: f64 = 10.0;
+
+/// The depth of strip to reserve: the bar at rest plus its margin. Only the
+/// bar, not the window, which is taller to leave room for magnified icons
+/// and tooltips that should never take space from other apps.
+pub fn reserved_depth(icon_size: u32, scale: f64, margin: i32) -> i32 {
+    ((icon_size as f64 + BAR_PAD_CROSS * 2.0) * scale).round() as i32 + margin
+}
+
+#[cfg(windows)]
+fn reserved_strip(
+    window: &tauri::WebviewWindow,
+    monitor: &MonitorInfoEx,
+    edge: DockEdge,
+    icon_size: u32,
+    margin: i32,
+) -> Option<crate::platform::windows::appbar::Granted> {
+    let hwnd = windows::Win32::Foundation::HWND(window.hwnd().ok()?.0);
+    let b = monitor.bounds;
+    let bounds = windows::Win32::Foundation::RECT {
+        left: b.x,
+        top: b.y,
+        right: b.x + b.width,
+        bottom: b.y + b.height,
+    };
+    crate::platform::windows::appbar::reserve(
+        hwnd,
+        edge,
+        bounds,
+        reserved_depth(icon_size, monitor.scale, margin),
+    )
+}
+
+#[cfg(not(windows))]
+fn reserved_strip(
+    _: &tauri::WebviewWindow,
+    _: &MonitorInfoEx,
+    _: DockEdge,
+    _: u32,
+    _: i32,
+) -> Option<crate::platform::windows::appbar::Granted> {
+    None
+}
+
+/// Placement while reserving: the bar sits on the outer edge of the strip
+/// it was granted, and stays centred along the dock axis.
+fn place_in_strip(
+    monitor: &MonitorInfoEx,
+    edge: DockEdge,
+    w: i32,
+    h: i32,
+    margin: i32,
+    strip: windows::Win32::Foundation::RECT,
+) -> (i32, i32) {
+    let wa = monitor.work_area;
+    match edge {
+        DockEdge::Bottom => (wa.x + (wa.width - w) / 2, strip.bottom - h - margin),
+        DockEdge::Top => (wa.x + (wa.width - w) / 2, strip.top + margin),
+        DockEdge::Left => (strip.left + margin, wa.y + (wa.height - h) / 2),
+        DockEdge::Right => (strip.right - w - margin, wa.y + (wa.height - h) / 2),
+    }
 }
 
 /// Pure placement math: center the dock along the chosen work-area edge.
@@ -110,6 +203,7 @@ async fn tokio_sleep(ms: u64) {
 #[tauri::command]
 pub fn quit_app(app: AppHandle) {
     crate::platform::windows::taskbar::restore_taskbar();
+    crate::platform::windows::appbar::release();
     app.exit(0);
 }
 
@@ -151,6 +245,26 @@ mod tests {
         let (x, y) = place_on_edge(&monitor(), DockEdge::Bottom, 800, 200, 10);
         assert_eq!(x, (2560 - 800) / 2);
         assert_eq!(y, 1392 - 200 - 10);
+    }
+
+    #[test]
+    fn the_reserved_depth_is_the_bar_not_the_window() {
+        // 48px icons + 10px padding each side = 68, at 125% = 85, + 10px margin
+        assert_eq!(reserved_depth(48, 1.25, 10), 95);
+        // no margin when flush to the edge
+        assert_eq!(reserved_depth(48, 1.0, 0), 68);
+    }
+
+    #[test]
+    fn a_reserving_dock_sits_on_its_strip_not_above_it() {
+        use windows::Win32::Foundation::RECT;
+        // work area already shrunk by our own 85px reservation
+        let mut m = monitor();
+        m.work_area.height = 1392 - 85;
+        let strip = RECT { left: 0, top: 1392 - 85, right: 2560, bottom: 1392 };
+        let (_, y) = place_in_strip(&m, DockEdge::Bottom, 800, 200, 10, strip);
+        // bottom of the window lands on the strip, not on the shrunk work area
+        assert_eq!(y + 200 + 10, 1392);
     }
 
     #[test]

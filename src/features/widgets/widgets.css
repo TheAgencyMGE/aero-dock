@@ -24,7 +24,7 @@
   font-size: 14px;
   font-weight: 700;
   color: #f4fbff;
-  text-shadow: 0 1px 4px rgba(8, 40, 70, 0.75);
+  text-shadow: var(--glow-on-dark);
   letter-spacing: 0.02em;
   white-space: nowrap;
 }
@@ -33,7 +33,7 @@
   font-size: 9.5px;
   font-weight: 600;
   color: rgba(238, 250, 255, 0.85);
-  text-shadow: 0 1px 3px rgba(8, 40, 70, 0.7);
+  text-shadow: var(--glow-on-dark);
   white-space: nowrap;
 }
 

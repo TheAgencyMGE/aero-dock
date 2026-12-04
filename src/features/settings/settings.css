@@ -103,7 +103,7 @@
 .settings-header p {
   font-size: 13px;
   color: rgba(13, 58, 92, 0.78);
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.45);
+  text-shadow: var(--glow-on-light);
 }
 
 .settings-scroll {
@@ -140,7 +140,7 @@
   padding-bottom: 7px;
   position: relative;
   z-index: 3;
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.55);
+  text-shadow: var(--glow-on-light);
   border-bottom: 1px solid rgba(255, 255, 255, 0.5);
 }
 
@@ -238,7 +238,7 @@
   font-size: 13px;
   font-weight: 600;
   color: #0d3a5c;
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.45);
+  text-shadow: var(--glow-on-light);
 }
 
 .ctl-value {
@@ -854,4 +854,61 @@
   .settings-support-chip {
     margin-left: 0;
   }
+}
+
+/* ---- weather place search ------------------------------------------ */
+
+.place-search {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.place-search .ctl-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.place-results {
+  list-style: none;
+  margin: 0;
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(214, 238, 255, 0.4));
+  box-shadow: 0 4px 14px rgba(10, 45, 80, 0.18), inset 0 1px 0 #fff;
+}
+
+.place-result {
+  width: 100%;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 6px 10px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  font: inherit;
+  font-size: 12.5px;
+  color: #0d3a5c;
+  text-align: left;
+  cursor: pointer;
+}
+
+.place-result span {
+  font-size: 11.5px;
+  color: rgba(13, 58, 92, 0.7);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.place-result:hover,
+.place-result:focus-visible {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.95), rgba(190, 230, 252, 0.85));
+  box-shadow: 0 1px 4px rgba(10, 45, 80, 0.18);
 }

@@ -5,6 +5,55 @@ All notable changes to Aero Dock are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.4.0] - 2026-11-27
+
+### Added
+
+- **Reserve the dock's space.** Maximized windows can now stop at the dock
+  instead of sliding underneath it, the way they stop at the Windows
+  taskbar. Off by default, since turning it on moves every maximized
+  window, and set aside while auto-hide is on.
+- **The dock steps aside for fullscreen.** Games, fullscreen video and F11
+  in a browser no longer have the dock sitting over them. It comes back
+  when they close. A maximized window is not mistaken for fullscreen, even
+  with the Windows taskbar hidden.
+- **Apps that need attention bounce.** When an app flashes its taskbar
+  button, its icon hops a few times and its light turns amber until you
+  look at it.
+- **Weather place search.** Type a town instead of coordinates. It uses
+  Open-Meteo's place lookup, the same provider as the weather, and only
+  once the weather is allowed to use the network.
+- A setting to turn window previews off.
+- **Windows 7 glass light.** Soft diagonal streaks across the glass, fixed
+  to the screen the way Windows 7 drew them, so they line up from the dock
+  to the widgets and stay put while a widget is dragged under them. With
+  them, an afterglow: a second colour from each theme rising from the bottom
+  of the glass. Both have sliders, and both are gentler under Liquid.
+- **The hover glow takes each icon's colour,** and sits under the pointer,
+  sliding across as it moves, as the Windows 7 taskbar did.
+
+### Changed
+
+- Text on glass now glows rather than casting a shadow in one direction,
+  as Windows 7 wrote on glass: dark text with a white halo in settings,
+  light text with a dark halo on the dock and widgets.
+
+### Fixed
+
+- **Magnification did not make icons bigger** (#13). It widened each
+  icon's slot, so icons spread apart, but the slot kept its height and the
+  image stayed its normal size inside it. Icons now really grow from the
+  dock edge, and the hover label rises with them.
+- **Window previews appeared offset, then jumped into place** (#14). The
+  thumbnails were placed while the preview was still animating open, at a
+  spot it had already left. They are now placed once it has settled, and
+  the preview opens faster so they arrive sooner.
+
+### Privacy
+
+- Place search is the second thing that can reach the network, behind the
+  same switch as the weather itself. It sends only the name you type.
+
 ## [1.3.2] - 2026-09-29
 
 ### Added
@@ -285,6 +334,7 @@ First public release.
 - Packaged (UWP) apps are grouped by AppUserModelID. This covers the common
   cases and misses a few. See the README.
 
+[1.4.0]: https://github.com/TheAgencyMGE/aero-dock/releases/tag/v1.4.0
 [1.3.2]: https://github.com/TheAgencyMGE/aero-dock/releases/tag/v1.3.2
 [1.3.1]: https://github.com/TheAgencyMGE/aero-dock/releases/tag/v1.3.1
 [1.3.0]: https://github.com/TheAgencyMGE/aero-dock/releases/tag/v1.3.0

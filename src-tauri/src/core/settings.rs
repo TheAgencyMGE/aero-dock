@@ -58,6 +58,17 @@ pub struct DockSettings {
     pub show_clock: bool,
     /// Battery, network, volume and Recycle Bin glyphs.
     pub show_system_status: bool,
+    /// Live window previews when dwelling on an app with open windows.
+    pub show_window_previews: bool,
+    /// Claim the dock's strip of screen so maximized windows stop at it
+    /// instead of sliding underneath. Ignored while auto-hide is on, since
+    /// a dock that gets out of the way has nothing to reserve.
+    pub reserve_space: bool,
+    /// Step aside while a fullscreen app or game is in front.
+    pub hide_for_fullscreen: bool,
+    /// Bounce an app's icon when it asks for attention, the way a taskbar
+    /// button flashes.
+    pub attention_bounce: bool,
 }
 
 impl Default for DockSettings {
@@ -77,6 +88,12 @@ impl Default for DockSettings {
             show_settings_button: true,
             show_clock: true,
             show_system_status: true,
+            show_window_previews: true,
+            // Off on upgrade: turning it on moves every maximized window,
+            // which nobody should find out about by updating.
+            reserve_space: false,
+            hide_for_fullscreen: true,
+            attention_bounce: true,
         }
     }
 }
@@ -108,6 +125,12 @@ pub struct AppearanceSettings {
     pub bloom_amount: f32,
     /// Icon reflection strength, 0.0..=1.0.
     pub reflection_strength: f32,
+    /// The Windows 7 light streaks across the glass, 0.0..=1.0. They are
+    /// fixed to the screen, so a widget dragged across them slides under
+    /// the light the way a window did.
+    pub glass_streaks: f32,
+    /// The second colour Windows 7 mixed under the glass tint, 0.0..=1.0.
+    pub afterglow: f32,
     /// Ambient particle density, 0.0..=1.0 (0 disables particles).
     pub particle_density: f32,
     /// Ambient scene: none | dust | rain | snow | bubbles | aurora.
@@ -131,6 +154,8 @@ impl Default for AppearanceSettings {
             glass_intensity: 0.8,
             bloom_amount: 0.7,
             reflection_strength: 0.6,
+            glass_streaks: 0.6,
+            afterglow: 0.5,
             particle_density: 0.35,
             scene: "dust".into(),
             animation_speed: 1.0,
@@ -310,6 +335,8 @@ impl Settings {
         a.glass_intensity = a.glass_intensity.clamp(0.0, 1.0);
         a.bloom_amount = a.bloom_amount.clamp(0.0, 1.0);
         a.reflection_strength = a.reflection_strength.clamp(0.0, 1.0);
+        a.glass_streaks = a.glass_streaks.clamp(0.0, 1.0);
+        a.afterglow = a.afterglow.clamp(0.0, 1.0);
         a.particle_density = a.particle_density.clamp(0.0, 1.0);
         a.animation_speed = a.animation_speed.clamp(0.5, 2.0);
         let d = &mut self.dock;

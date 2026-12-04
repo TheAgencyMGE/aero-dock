@@ -70,6 +70,42 @@ pub async fn resolve_icons(
 
 /// Launch an app (or open a file/folder) through the shell, detached from
 /// our process, with optional arguments and working directory.
+/// The glow colour for each cached icon PNG, as `"r, g, b"`, keyed by path.
+/// Icons without a real colour are left out, and the dock falls back to the
+/// theme glow for them. Computed once per file and remembered: the cache is
+/// keyed on the PNG path, which changes whenever the icon is re-extracted.
+#[tauri::command]
+pub async fn icon_tints(paths: Vec<String>) -> std::collections::HashMap<String, String> {
+    use std::collections::HashMap;
+    use std::sync::OnceLock;
+    static SEEN: OnceLock<parking_lot::Mutex<HashMap<String, Option<String>>>> = OnceLock::new();
+    let seen = SEEN.get_or_init(Default::default);
+
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut out = HashMap::new();
+        for path in paths {
+            let known = seen.lock().get(&path).cloned();
+            let tint = match known {
+                Some(t) => t,
+                None => {
+                    let t = image::open(&path)
+                        .ok()
+                        .and_then(|img| crate::platform::windows::icons::icon_tint(&img.to_rgba8()))
+                        .map(|[r, g, b]| format!("{r}, {g}, {b}"));
+                    seen.lock().insert(path.clone(), t.clone());
+                    t
+                }
+            };
+            if let Some(t) = tint {
+                out.insert(path, t);
+            }
+        }
+        out
+    })
+    .await
+    .unwrap_or_default()
+}
+
 #[tauri::command]
 pub async fn launch(target: String, args: Option<String>) -> AeroResult<()> {
     tauri::async_runtime::spawn_blocking(move || launch_blocking(&target, args.as_deref()))

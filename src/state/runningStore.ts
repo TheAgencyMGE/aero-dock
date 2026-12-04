@@ -11,6 +11,9 @@ import { EVENTS, type RunningSnapshot, type WindowInfo } from "../ipc/types";
 interface RunningState {
   windows: WindowInfo[];
   focused: number;
+  /** Windows that asked for attention and have not been looked at since,
+   *  by HWND, with when they asked. */
+  attention: Record<number, number>;
   hydrated: boolean;
   hydrate: () => Promise<void>;
 }
@@ -18,18 +21,48 @@ interface RunningState {
 export const useRunning = create<RunningState>((set, get) => ({
   windows: [],
   focused: 0,
+  attention: {},
   hydrated: false,
 
   hydrate: async () => {
     if (get().hydrated) return;
     set({ hydrated: true });
     await listen<RunningSnapshot>(EVENTS.runningChanged, (event) => {
-      set({ windows: event.payload.windows, focused: event.payload.focused });
+      const { windows, focused } = event.payload;
+      set({ windows, focused, attention: settle(get().attention, windows, focused) });
+    });
+    await listen<number>(EVENTS.attention, (event) => {
+      const hwnd = event.payload;
+      // asking for attention while already in front means nothing
+      if (hwnd === get().focused) return;
+      set({ attention: { ...get().attention, [hwnd]: Date.now() } });
     });
     const snap = await ipc.getRunning();
     set({ windows: snap.windows, focused: snap.focused });
   },
 }));
+
+/** Drop attention requests that have been answered: the window came to
+ *  the front, or it no longer exists. Returns the same object when nothing
+ *  changed so subscribers do not re-render for nothing. */
+function settle(
+  attention: Record<number, number>,
+  windows: WindowInfo[],
+  focused: number,
+): Record<number, number> {
+  const alive = new Set(windows.map((w) => w.hwnd));
+  let changed = false;
+  const next: Record<number, number> = {};
+  for (const [key, at] of Object.entries(attention)) {
+    const hwnd = Number(key);
+    if (hwnd === focused || !alive.has(hwnd)) {
+      changed = true;
+      continue;
+    }
+    next[hwnd] = at;
+  }
+  return changed ? next : attention;
+}
 
 const APPS_FOLDER_PREFIX = "shell:appsfolder\\";
 

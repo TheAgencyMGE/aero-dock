@@ -26,6 +26,9 @@ use windows::Win32::UI::WindowsAndMessaging::{
 };
 
 pub const RUNNING_EVENT: &str = "apps://running-changed";
+/// An app asked for attention, the way a taskbar button flashes. The
+/// payload is the window's HWND.
+pub const ATTENTION_EVENT: &str = "apps://attention";
 
 // Shell hook codes (winuser.h)
 const HSHELL_WINDOWCREATED: usize = 1;
@@ -33,6 +36,9 @@ const HSHELL_WINDOWDESTROYED: usize = 2;
 const HSHELL_WINDOWACTIVATED: usize = 4;
 const HSHELL_REDRAW: usize = 6;
 const HSHELL_RUDEAPPACTIVATED: usize = 0x8004;
+/// HSHELL_REDRAW with the high bit set: sent when an app calls
+/// FlashWindowEx, which is what makes a taskbar button flash orange.
+const HSHELL_FLASH: usize = 0x8006;
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -193,6 +199,7 @@ unsafe extern "system" fn wnd_proc(
                 }
                 prune_and_emit();
             }
+            HSHELL_FLASH => emit_attention(lparam.0),
             _ => {}
         }
         return LRESULT(0);
@@ -230,6 +237,15 @@ fn emit_snapshot() {
         };
         if let Err(e) = app.emit(RUNNING_EVENT, &snap) {
             log::warn!("emit running snapshot failed: {e}");
+        }
+    }
+}
+
+fn emit_attention(hwnd: isize) {
+    if let Some(state) = STATE.get() {
+        let app = state.lock().app.clone();
+        if let Err(e) = app.emit(ATTENTION_EVENT, hwnd) {
+            log::warn!("emit attention failed: {e}");
         }
     }
 }

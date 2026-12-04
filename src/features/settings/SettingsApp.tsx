@@ -275,6 +275,32 @@ export function SettingsApp() {
               onChange={(v) => set((d) => void (d.dock.autoHideDelayMs = v))}
             />
           )}
+          {!dock.autoHide && (
+            <AeroToggle
+              label="Reserve the dock's space"
+              checked={dock.reserveSpace}
+              hint="Maximized windows stop at the dock instead of going underneath it"
+              onChange={(v) => set((d) => void (d.dock.reserveSpace = v))}
+            />
+          )}
+          <AeroToggle
+            label="Hide over fullscreen apps and games"
+            checked={dock.hideForFullscreen}
+            hint="The dock steps aside for games, fullscreen video and F11, and comes back when they close"
+            onChange={(v) => set((d) => void (d.dock.hideForFullscreen = v))}
+          />
+          <AeroToggle
+            label="Window previews on hover"
+            checked={dock.showWindowPreviews}
+            hint="Live thumbnails when you rest on an app with open windows"
+            onChange={(v) => set((d) => void (d.dock.showWindowPreviews = v))}
+          />
+          <AeroToggle
+            label="Bounce apps that need attention"
+            checked={dock.attentionBounce}
+            hint="When an app flashes its taskbar button, its icon bounces and its light turns amber until you look"
+            onChange={(v) => set((d) => void (d.dock.attentionBounce = v))}
+          />
         </section>
 
         {/* ---- what the dock shows ---- */}
@@ -336,6 +362,22 @@ export function SettingsApp() {
             max={1}
             format={pctFmt}
             onChange={(v) => set((d) => void (d.appearance.reflectionStrength = v))}
+          />
+          <AeroSlider
+            label="Light streaks"
+            value={appearance.glassStreaks}
+            min={0}
+            max={1}
+            format={pctFmt}
+            onChange={(v) => set((d) => void (d.appearance.glassStreaks = v))}
+          />
+          <AeroSlider
+            label="Afterglow"
+            value={appearance.afterglow}
+            min={0}
+            max={1}
+            format={pctFmt}
+            onChange={(v) => set((d) => void (d.appearance.afterglow = v))}
           />
           <AeroSegmented<string>
             label="Ambient scene"

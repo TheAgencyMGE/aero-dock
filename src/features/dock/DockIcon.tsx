@@ -9,6 +9,7 @@ import {
   useMotionValue,
   useSpring,
   useTransform,
+  type MotionStyle,
   type MotionValue,
 } from "motion/react";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -17,6 +18,8 @@ import { effectsBus } from "../../engine/effects/effectsBus";
 import type { DockEdge } from "../../ipc/types";
 import type { DockItemView } from "../../state/dockStore";
 import { exeKey, useAppAudio } from "../../state/audioStore";
+import { useRunning } from "../../state/runningStore";
+import { useDockIcons } from "../../state/dockStore";
 import { useMenu } from "./menuStore";
 
 interface DockIconProps {
@@ -35,9 +38,15 @@ interface DockIconProps {
   onContext: (item: DockItemView, target: HTMLElement) => void;
   /** Fired after dwelling on an icon that has open windows. */
   onHoverPreview: (item: DockItemView, target: HTMLElement) => void;
+  /** Bounce when the app asks for attention. */
+  attentionBounce: boolean;
 }
 
 const PREVIEW_DWELL_MS = 550;
+/** An app asking for attention gets a few hops, then the indicator stays
+ *  amber until it is looked at. Bouncing forever would be a nag. */
+const ATTENTION_HOPS = 4;
+const ATTENTION_GAP_MS = 900;
 /** How long a scroll keeps the window previews away. Matches the volume
  *  indicator's own lifetime so the two never overlap. */
 const VOLUME_PREVIEW_MUTE_MS = 1500;
@@ -72,6 +81,14 @@ function Speaker({ muted }: { muted: boolean }) {
   );
 }
 
+/** Icons grow away from the edge the dock sits on. */
+const GROW_FROM: Record<DockEdge, string> = {
+  bottom: "50% 100%",
+  top: "50% 0%",
+  left: "0% 50%",
+  right: "100% 50%",
+};
+
 /** Tooltip entrance offset: the pill drifts in from the dock's edge.
  * Centering lives in CSS `translate` because motion owns `transform`. */
 function labelFrom(edge: DockEdge): { x: number; y: number } {
@@ -100,6 +117,7 @@ export function DockIcon({
   onLaunch,
   onContext,
   onHoverPreview,
+  attentionBounce,
 }: DockIconProps) {
   const ref = useRef<HTMLButtonElement>(null);
   const [hovered, setHovered] = useState(false);
@@ -137,6 +155,14 @@ export function DockIcon({
     iconSize,
   ]);
   const width = useSpring(targetWidth, springs.magnify);
+  // Magnification used to animate only the slot's width. The slot keeps its
+  // height and the image letterboxes, so icons spread apart without ever
+  // growing (#13). The width still drives the spreading; the icon itself is
+  // scaled from the dock edge by the same amount, so it grows and stays square.
+  const scale = useTransform(width, (w) => w / iconSize);
+  // How far past the slot the magnified icon reaches, so the hover label can
+  // sit above the icon rather than inside it.
+  const lift = useTransform(width, (w) => `${Math.max(0, w - iconSize)}px`);
 
   // When a drag starts, every icon springs back to its base size. Letting
   // that animate resizes tiles under the cursor mid-drag, which is a big
@@ -150,6 +176,32 @@ export function DockIcon({
   const bounce = useMotionValue(0);
   const y = useTransform(bounce, (b) => (vertical ? 0 : b));
   const x = useTransform(bounce, (b) => (vertical ? b : 0));
+
+  // The hover glow takes the icon's own colour, as Windows 7's taskbar did.
+  const tint = useDockIcons((d) => d.iconTints[item.target]);
+
+  // An app flashed its taskbar button. The store clears this the moment
+  // the app comes to the front.
+  const asking = useRunning((r) => item.windows.some((w) => r.attention[w.hwnd] !== undefined));
+  useEffect(() => {
+    if (!asking || !attentionBounce) return;
+    let stopped = false;
+    let hops = 0;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const hop = () => {
+      if (stopped) return;
+      animate(bounce, vertical ? -12 : -18, springs.bounce).then(() => {
+        animate(bounce, 0, springs.bounce);
+        hops += 1;
+        if (!stopped && hops < ATTENTION_HOPS) timer = setTimeout(hop, ATTENTION_GAP_MS);
+      });
+    };
+    hop();
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+    };
+  }, [asking, attentionBounce, bounce, vertical]);
 
   const handleClick = useCallback(
     (e: React.MouseEvent<HTMLButtonElement>) => {
@@ -175,7 +227,18 @@ export function DockIcon({
     <motion.button
       ref={ref}
       className="dock-icon"
-      style={vertical ? { height: width, width: "var(--icon-size)", x, y } : { width, x, y }}
+      data-tinted={Boolean(tint)}
+      style={
+        vertical
+          ? ({ height: width, width: "var(--icon-size)", x, y, "--mag-lift": lift, ...(tint ? { "--hot": tint } : {}) } as MotionStyle)
+          : ({ width, x, y, "--mag-lift": lift, ...(tint ? { "--hot": tint } : {}) } as MotionStyle)
+      }
+      onMouseMove={(e) => {
+        // the glow follows the pointer across the icon, brightest under it
+        const r = e.currentTarget.getBoundingClientRect();
+        const along = vertical ? (e.clientY - r.top) / r.height : (e.clientX - r.left) / r.width;
+        e.currentTarget.style.setProperty("--hot-at", `${Math.round(Math.min(1, Math.max(0, along)) * 100)}%`);
+      }}
       onClick={handleClick}
       onContextMenu={(e) => {
         e.preventDefault();
@@ -262,6 +325,10 @@ export function DockIcon({
           </motion.span>
         )
       )}
+      <motion.span
+        className="dock-icon-scale"
+        style={{ scale, transformOrigin: GROW_FROM[edge] }}
+      >
       <span
         className="dock-icon-float"
         style={{ animationDelay: `${(index * -0.9).toFixed(2)}s` }}
@@ -287,8 +354,9 @@ export function DockIcon({
           <Speaker muted />
         </span>
       )}
+      </motion.span>
       {item.windows.length > 0 && (
-        <span className="dock-indicator" data-focused={item.focused} />
+        <span className="dock-indicator" data-focused={item.focused} data-attention={asking} />
       )}
     </motion.button>
   );

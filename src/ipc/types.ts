@@ -24,6 +24,14 @@ export interface DockSettings {
   showClock: boolean;
   /** Battery, network, volume and Recycle Bin glyphs. */
   showSystemStatus: boolean;
+  /** Live window previews when dwelling on an app with open windows. */
+  showWindowPreviews: boolean;
+  /** Claim the dock's strip of screen so maximized windows stop at it. */
+  reserveSpace: boolean;
+  /** Step aside while a fullscreen app or game is in front. */
+  hideForFullscreen: boolean;
+  /** Bounce an icon when its app asks for attention. */
+  attentionBounce: boolean;
 }
 
 /** How a surface is rendered. Both are Frutiger Aero; they differ in how
@@ -37,6 +45,10 @@ export interface AppearanceSettings {
   glassIntensity: number;
   bloomAmount: number;
   reflectionStrength: number;
+  /** Windows 7 light streaks on the glass, fixed to the screen. 0..1 */
+  glassStreaks: number;
+  /** The second colour mixed under the glass tint. 0..1 */
+  afterglow: number;
   particleDensity: number;
   scene: string;
   animationSpeed: number;
@@ -309,5 +321,7 @@ export interface StorageInfo {
 export const EVENTS = {
   settingsChanged: "settings://changed",
   runningChanged: "apps://running-changed",
+  /** An app flashed its taskbar button. Payload: the window's HWND. */
+  attention: "apps://attention",
   systemStatus: "system://status",
 } as const;

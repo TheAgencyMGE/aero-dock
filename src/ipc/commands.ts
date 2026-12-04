@@ -45,6 +45,8 @@ export const ipc = {
 
   // apps
   listApps: () => invoke<AppEntry[]>("list_apps"),
+  /** Glow colour ("r, g, b") per cached icon PNG path; colourless icons are absent. */
+  iconTints: (paths: string[]) => invoke<Record<string, string>>("icon_tints", { paths }),
   resolveIcons: (targets: string[]) =>
     invoke<Record<string, string>>("resolve_icons", { targets }),
   launch: (target: string, args?: string) =>

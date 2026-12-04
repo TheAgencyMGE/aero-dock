@@ -30,12 +30,24 @@
   --glass-blur: 22px;
   --glass-saturate: 1.45;
   --glass-radius: 20px;
+  /* Windows 7 mixed a second colour under the glass tint, its "afterglow".
+     Here it is each theme's life colour, rising from the bottom of the
+     glass. An r, g, b triplet so its strength can be set separately. */
+  --glass-afterglow: 150, 232, 175;
 
   /* ---- light ---- */
   --bloom-color: rgba(160, 225, 255, 0.9);
   --bloom-soft: rgba(160, 225, 255, 0.35);
   --gloss-strength: 0.55; /* top-half specular highlight opacity */
   --ambient-glow: rgba(90, 180, 240, 0.25);
+
+  /* ---- text on glass ----
+     Windows 7 wrote on glass with a glow around each letter, not a drop
+     shadow cast in one direction. Dark text on light glass gets a white
+     halo, the way window titles had it; light text on darker glass gets a
+     dark one, the way the taskbar clock did. */
+  --glow-on-light: 0 0 7px rgba(255, 255, 255, 0.95), 0 0 14px rgba(255, 255, 255, 0.55);
+  --glow-on-dark: 0 0 6px rgba(5, 32, 62, 0.8), 0 0 2px rgba(5, 32, 62, 0.7);
 
   /* ---- depth ---- */
   --shadow-dock:
