@@ -51,7 +51,7 @@ export const en = {
   "corner.status.powerFailed": "Could not open power settings",
   "corner.status.volumeFailed": "Could not change the volume",
   "corner.volume": "Volume {level}% — scroll to adjust, click to mute",
-  "corner.volumeMuted": "Volume {level}% (muted) — scroll to adjust, click to mute",
+  "corner.volumeMuted": "Volume {level}% (muted) — scroll to adjust, click to unmute",
   // dock
   "dock.appMuted": "{name} is muted",
   "dock.minimizeFailed": "Could not minimize that window",
